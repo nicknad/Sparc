@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Sparc.Core;
 
 namespace Sparc.Channels;
@@ -16,6 +17,13 @@ public sealed class SparcChannelWriter<T> : IDisposable
 {
     /// <summary>Type tag stored with every message written by this writer.</summary>
     public const int DefaultMessageType = 1;
+
+    /// <summary>
+    /// How long <see cref="WriteAsync(T, CancellationToken)"/> waits on a full
+    /// ring before throwing <see cref="RingBufferTimeoutException"/>. Pass
+    /// <see cref="Timeout.InfiniteTimeSpan"/> to the overload to wait forever.
+    /// </summary>
+    public static TimeSpan DefaultFullTimeout => TimeSpan.FromSeconds(30);
 
     private readonly IProducerEndpoint _endpoint;
     private readonly ISparcCodec<T> _codec;
@@ -108,15 +116,37 @@ public sealed class SparcChannelWriter<T> : IDisposable
     }
 
     /// <summary>
-    /// Waits for space and publishes one message. Throws
-    /// <see cref="InvalidOperationException"/> when the consumer has stopped.
+    /// Waits for space and publishes one message, throwing
+    /// <see cref="RingBufferTimeoutException"/> when the ring stays full for
+    /// <see cref="DefaultFullTimeout"/> and <see cref="InvalidOperationException"/>
+    /// when the consumer has stopped.
     /// </summary>
-    public async ValueTask WriteAsync(T item, CancellationToken cancellationToken = default)
+    public ValueTask WriteAsync(T item, CancellationToken cancellationToken = default) =>
+        WriteWithFullTimeoutAsync(item, DefaultFullTimeout, cancellationToken);
+
+    /// <summary>
+    /// Waits for space and publishes one message, throwing
+    /// <see cref="RingBufferTimeoutException"/> when the ring stays full for
+    /// <paramref name="fullTimeout"/> and <see cref="InvalidOperationException"/>
+    /// when the consumer has stopped. Pass
+    /// <see cref="Timeout.InfiniteTimeSpan"/> to wait forever (cancel through
+    /// <paramref name="cancellationToken"/>).
+    /// </summary>
+    public async ValueTask WriteWithFullTimeoutAsync(
+        T item, TimeSpan fullTimeout, CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
+        if (fullTimeout < TimeSpan.Zero && fullTimeout != Timeout.InfiniteTimeSpan)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(fullTimeout), fullTimeout,
+                "Full timeout must be non-negative or Timeout.InfiniteTimeSpan.");
+        }
+
+        long startTimestamp = Stopwatch.GetTimestamp();
         while (!TryWrite(item))
         {
-            if (!await WaitToWriteAsync(cancellationToken).ConfigureAwait(false))
+            if (!await WaitForSpaceAsync(startTimestamp, fullTimeout, cancellationToken).ConfigureAwait(false))
             {
                 throw new InvalidOperationException(
                     $"Channel '{Name}' consumer is gone; the message cannot be published.");
@@ -128,9 +158,21 @@ public sealed class SparcChannelWriter<T> : IDisposable
     /// Completes when the ring has space or returns false when the consumer has
     /// stopped.
     /// </summary>
-    public async ValueTask<bool> WaitToWriteAsync(CancellationToken cancellationToken = default)
+    public ValueTask<bool> WaitToWriteAsync(CancellationToken cancellationToken = default)
     {
         ThrowIfDisposed();
+        return WaitForSpaceAsync(
+            Stopwatch.GetTimestamp(), Timeout.InfiniteTimeSpan, cancellationToken);
+    }
+
+    /// <summary>
+    /// Polls for space, giving up after <paramref name="fullTimeout"/> from
+    /// <paramref name="startTimestamp"/> (infinite waits forever).
+    /// </summary>
+    private async ValueTask<bool> WaitForSpaceAsync(
+        long startTimestamp, TimeSpan fullTimeout, CancellationToken cancellationToken)
+    {
+        bool infinite = fullTimeout == Timeout.InfiniteTimeSpan;
 
         // Fast path: let a draining consumer free a slot across a few yields
         // before paying the ~1 ms Task.Delay timer, which otherwise dominates
@@ -140,6 +182,11 @@ public sealed class SparcChannelWriter<T> : IDisposable
             if (_endpoint.ConsumerState is RingBufferEndpointState.Stopped or RingBufferEndpointState.Faulted)
             {
                 return false;
+            }
+
+            if (!infinite && Stopwatch.GetElapsedTime(startTimestamp) >= fullTimeout)
+            {
+                throw FullTimeoutError(fullTimeout);
             }
 
             await Task.Yield();
@@ -152,11 +199,21 @@ public sealed class SparcChannelWriter<T> : IDisposable
                 return false;
             }
 
+            if (!infinite && Stopwatch.GetElapsedTime(startTimestamp) >= fullTimeout)
+            {
+                throw FullTimeoutError(fullTimeout);
+            }
+
             await Task.Delay(1, cancellationToken).ConfigureAwait(false);
         }
 
         return true;
     }
+
+    private RingBufferTimeoutException FullTimeoutError(TimeSpan fullTimeout) =>
+        new($"Channel '{Name}' stayed full for {fullTimeout.TotalSeconds:F1}s " +
+            $"(consumer state={_endpoint.ConsumerState}); the message was not published " +
+            "because the peer is not consuming messages.");
 
     /// <summary>Disposes the endpoint, which publishes the graceful stop to the consumer.</summary>
     public void Dispose()

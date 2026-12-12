@@ -77,7 +77,7 @@ using IProducerEndpoint producer = SparcRing.OpenProducer(factory, "orders", cap
 producer.TryPublish(payload);
 
 using IConsumerEndpoint consumer = SparcRing.OpenConsumer(factory, "orders");
-consumer.TryConsume(destination, out int bytesRead, out int messageType);
+consumer.TryRead(destination, out int bytesRead, out int messageType);
 ```
 
 Typed channel (`Channel<T>`-style async API with span-based codecs):
@@ -85,7 +85,7 @@ Typed channel (`Channel<T>`-style async API with span-based codecs):
 ```csharp
 // producer
 using SparcChannelWriter<Order> writer = SparcChannelWriter<Order>.Open(factory, "orders", new JsonCodec<Order>(maxSize: 2048));
-await writer.WriteAsync(order, stoppingToken); // waits while full; TryWrite is the non-blocking path
+await writer.WriteAsync(order, stoppingToken); // waits while full, throws after 30 s; TryWrite is the non-blocking path
 
 // consumer
 using SparcChannelReader<Order> reader = SparcChannelReader<Order>.Open(factory, "orders", new JsonCodec<Order>(maxSize: 2048));

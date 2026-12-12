@@ -6,7 +6,7 @@ namespace Sparc.Channels;
 /// A typed writer and reader over one region, for tests, samples and
 /// single-process hosts that need both ends in the same process. In a real
 /// deployment each process opens only its own role
-/// (<see cref="SparcChannelWriter{T}.Open"/> or <see cref="SparcChannelReader{T}.Open"/>).
+/// (<see cref="SparcChannelWriter{T}.Open"/> or <see cref="SparcChannelReader{T}"/>.Open).
 /// </summary>
 public sealed class SparcChannel<T> : IDisposable
 {

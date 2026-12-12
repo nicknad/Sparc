@@ -19,6 +19,11 @@ public interface ISparcCodec<T>
     /// </summary>
     int Encode(T item, Span<byte> destination);
 
-    /// <summary>Decodes one message from the bytes carried by a slot.</summary>
+    /// <summary>
+    /// Decodes one message from the bytes carried by a slot. A throw drops the
+    /// message being read and ends the reader's stream with a
+    /// <see cref="SparcException"/> naming the channel, the type tag and the
+    /// sequence of the dropped message; the message is not retried.
+    /// </summary>
     T Decode(ReadOnlySpan<byte> source);
 }

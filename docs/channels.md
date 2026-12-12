@@ -19,7 +19,7 @@ using SparcChannelWriter<Order> writer = SparcChannelWriter<Order>.Open(
 while (running)
 {
     Order order = await queue.Reader.ReadAsync(stoppingToken);
-    await writer.WriteAsync(order, stoppingToken);   // waits while the ring is full
+    await writer.WriteAsync(order, stoppingToken);   // waits while full; throws after 30 s
 }
 
 // Disposing the writer publishes the graceful stop (endpoint state Stopped).
@@ -81,7 +81,8 @@ than a slot use chunked streaming ([streaming.md](streaming.md)) instead.
 | Member | Behaviour |
 |---|---|
 | `writer.TryWrite(item)` | Encodes and publishes; `false` when the ring is full |
-| `writer.WriteAsync(item, ct)` | Encodes, waits for a slot, throws when the consumer stopped |
+| `writer.WriteAsync(item, ct)` | Encodes, waits for a slot, throws `RingBufferTimeoutException` after 30 s full, or `InvalidOperationException` when the consumer stopped |
+| `writer.WriteWithFullTimeoutAsync(item, fullTimeout, ct)` | Same, with an explicit timeout; `Timeout.InfiniteTimeSpan` waits until cancelled |
 | `writer.WaitToWriteAsync(ct)` | Completes when there is space; `false` when the consumer stopped |
 | `reader.TryRead(out item)` | Decodes one message if buffered; no thread started |
 | `reader.ReadAsync(ct)` | Waits for the next message; throws when the stream ends |
@@ -90,22 +91,36 @@ than a slot use chunked streaming ([streaming.md](streaming.md)) instead.
 | `reader.Endpoint` / `writer.Endpoint` | The underlying role-typed endpoint (states, leases, `Count`) |
 
 The first asynchronous read starts one dedicated pump thread per reader that
-blocks on the endpoint and queues decoded messages into an in-process channel,
-so async awaits never occupy a thread-pool thread. `idleTimeout` on
-`SparcChannelReader<T>.Open` bounds how long the pump waits on an empty ring
-before re-checking the producer state (default 250 ms); it is what ends
-`ReadAllAsync` after the producer stops. While only `TryRead` is used, no
-thread is started and reads hit the endpoint directly — do not mix direct
-endpoint reads with the reader once the pump is running.
+blocks on the endpoint and queues decoded messages into a bounded in-process
+channel, so async awaits never occupy a thread-pool thread. The inbox holds at
+most `InboxCapacity` messages (default 1024, see `SparcChannelReaderOptions`);
+when it is full the pump stops draining the ring, the ring fills, and the
+producer is back-pressured. `idleTimeout` on `SparcChannelReader<T>.Open` bounds
+how long the pump waits on an empty ring before re-checking the producer state
+(default 250 ms); it is what ends `ReadAllAsync` after the producer stops. While
+only `TryRead` is used, no thread is started and reads hit the endpoint directly
+— do not mix direct endpoint reads with the reader once the pump is running.
 
 ## Semantics (unchanged from the ring)
 
-* Exactly one producer and one consumer per region; exactly one thread may call
-  the writer/reader at a time.
-* Bounded: the ring never grows. `TryWrite` reports the drop; `WriteAsync`
-  blocks the caller asynchronously (no thread) until space appears.
+* Exactly one producer and one consumer per region. Exactly one thread may call
+  the writer at a time; one thread may drain the reader, though direct `TryRead`
+  calls are safe to make concurrently with each other and with the async reads
+  (the reader serializes them, see the class remarks).
+* Bounded: the ring never grows, and a reader buffers at most `InboxCapacity`
+  decoded messages ahead of the application. `TryWrite` reports the drop;
+  `WriteAsync` blocks the caller asynchronously (no thread) until space appears,
+  and a full inbox stops the pump so the ring back-pressures the producer.
+  `WriteAsync` gives up after 30 s of a full ring (`RingBufferTimeoutException`,
+  naming the channel and the peer's stale state); pass an explicit timeout or
+  `Timeout.InfiniteTimeSpan` to change that.
 * At-least-once across consumer crashes: a message is redelivered if the process
   dies between decoding and publishing `head`. Never torn, never silently lost.
+* A codec failure while decoding drops the message being read (the read lease
+  advances `head` before the exception surfaces) and throws a `SparcException`
+  naming the channel, the message type and its sequence. The message is not
+  retried. Through the pump, `ReadAllAsync`/`ReadAsync` end the stream; a direct
+  `TryRead` continues with the next message.
 * Not durable, not MPMC, no heartbeats: a hard-killed producer leaves the
   endpoint state `Running`; the consumer's `ReadAllAsync` then ends through the
   idle-timeout/producer-state check only if the state was published (graceful

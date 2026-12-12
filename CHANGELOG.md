@@ -30,6 +30,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`GLOSSARY.md`.** The project's domain language for regions, the ring
   protocol and sessions, including the terms this change introduces (session
   run, stop decision, outstanding).
+- **Bounded channel reader inbox.** `SparcChannelReader<T>` now buffers at most
+  `SparcChannelReaderOptions.InboxCapacity` (default 1024) decoded messages
+  ahead of the application; a full inbox parks the pump, so the ring fills and
+  the producer is back-pressured instead of the consumer growing without bound.
+  `SparcChannelReader<T>.Open` gained an options overload; the existing
+  signature is unchanged.
+- `SparcChannelWriter<T>.WriteWithFullTimeoutAsync(item, fullTimeout, ct)` for
+  an explicit publish timeout. `SparcChannelWriter<T>.DefaultFullTimeout` is the
+  default applied by `WriteAsync`.
 
 ### Changed
 
@@ -38,6 +47,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ProducerSession.Run` and `ConsumerSession.Run` are now thin adapters over
   `SessionRunEngine`; their public signatures, result fields and failure text
   are unchanged.
+- `SparcChannelWriter.WriteAsync` now gives up after
+  `SparcChannelWriter.DefaultFullTimeout` (30 s) on a ring that stays full, the
+  same bound the raw endpoint uses, instead of waiting forever. Pass
+  `Timeout.InfiniteTimeSpan` to `WriteWithFullTimeoutAsync` to restore the old
+  behavior.
+
+### Fixed
+
+- `SparcChannelReader<T>.Dispose` now waits for the pump to leave the endpoint
+  before unmapping the region, removing an access-violation window during
+  shutdown while a decode was in flight.
+- A codec failure while decoding now throws a `SparcException` naming the
+  channel, the message type and the sequence of the dropped message, instead of
+  a bare codec exception with no context.
+- The README raw-endpoint sample now calls `TryRead` (it called the
+  nonexistent `TryConsume`).
 
 ### Documentation
 

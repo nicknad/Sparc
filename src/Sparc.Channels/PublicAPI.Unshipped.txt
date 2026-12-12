@@ -1,1 +1,17 @@
 #nullable enable
+Sparc.Channels.SparcChannelReaderOptions
+const Sparc.Channels.SparcChannelReaderOptions.DefaultInboxCapacity = 1024 -> int
+Sparc.Channels.SparcChannelReaderOptions.SparcChannelReaderOptions() -> void
+Sparc.Channels.SparcChannelReaderOptions.Capacity.get -> int
+Sparc.Channels.SparcChannelReaderOptions.Capacity.init -> void
+Sparc.Channels.SparcChannelReaderOptions.SlotSize.get -> int
+Sparc.Channels.SparcChannelReaderOptions.SlotSize.init -> void
+Sparc.Channels.SparcChannelReaderOptions.RingOptions.get -> Sparc.Core.SharedRingBufferOptions?
+Sparc.Channels.SparcChannelReaderOptions.RingOptions.init -> void
+Sparc.Channels.SparcChannelReaderOptions.IdleTimeout.get -> System.TimeSpan?
+Sparc.Channels.SparcChannelReaderOptions.IdleTimeout.init -> void
+Sparc.Channels.SparcChannelReaderOptions.InboxCapacity.get -> int
+Sparc.Channels.SparcChannelReaderOptions.InboxCapacity.init -> void
+static Sparc.Channels.SparcChannelReader<T>.Open(Sparc.IIpcMemoryRegionFactory! factory, string! name, Sparc.Channels.ISparcCodec<T>! codec, Sparc.Channels.SparcChannelReaderOptions! options, System.Threading.CancellationToken cancellationToken) -> Sparc.Channels.SparcChannelReader<T>!
+static Sparc.Channels.SparcChannelWriter<T>.DefaultFullTimeout.get -> System.TimeSpan
+Sparc.Channels.SparcChannelWriter<T>.WriteWithFullTimeoutAsync(T item, System.TimeSpan fullTimeout, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask

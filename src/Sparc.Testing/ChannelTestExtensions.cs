@@ -38,7 +38,10 @@ public static class ChannelTestExtensions
         await WithTimeout<bool>(
             async token =>
             {
-                await writer.WriteAsync(item, token).ConfigureAwait(false);
+                // The helper's linked CTS is the only deadline: use the
+                // writer's infinite mode so its 30 s default does not fire first.
+                await writer.WriteWithFullTimeoutAsync(item, Timeout.InfiniteTimeSpan, token)
+                    .ConfigureAwait(false);
                 return true;
             },
             timeout,

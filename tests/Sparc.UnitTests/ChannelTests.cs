@@ -258,6 +258,156 @@ public class ChannelTests
     }
 
     [Fact]
+    public async Task DisposeWaitsForAnInFlightDecodeBeforeUnmappingTheEndpoint()
+    {
+        using ManualResetEventSlim decodeStarted = new(false);
+        using ManualResetEventSlim releaseDecode = new(false);
+        FakeConsumerEndpoint endpoint = new(blockReads: false, (1, [1, 0, 0, 0]))
+        {
+            ProducerState = RingBufferEndpointState.Stopped,
+        };
+        SparcChannelReader<int> reader = new(
+            endpoint,
+            new BlockingDecodeCodec(decodeStarted, releaseDecode),
+            TimeSpan.FromMilliseconds(20));
+
+        Task drain = Task.Run(
+            async () =>
+            {
+                await foreach (int _ in reader.ReadAllAsync(TestContext.Current.CancellationToken)
+                    .ConfigureAwait(false))
+                {
+                }
+            },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(decodeStarted.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+
+        Task dispose = Task.Run(reader.Dispose, TestContext.Current.CancellationToken);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        Assert.False(dispose.IsCompleted);
+        Assert.False(endpoint.IsDisposed);
+
+        releaseDecode.Set();
+        await dispose.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await drain.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.True(endpoint.IsDisposed);
+    }
+
+    [Fact]
+    public async Task BoundedInboxBackPressuresTheProducerInsteadOfBufferingWithoutBound()
+    {
+        InMemoryMemoryRegionFactory factory = new();
+        string name = NewName();
+        using SparcChannelWriter<int> writer = SparcChannelWriter<int>.Open(
+            factory, name, Int32Codec.Instance, capacity: 8,
+            cancellationToken: TestContext.Current.CancellationToken);
+        using SparcChannelReader<int> reader = SparcChannelReader<int>.Open(
+            factory,
+            name,
+            Int32Codec.Instance,
+            new SparcChannelReaderOptions { Capacity = 8, InboxCapacity = 2 },
+            TestContext.Current.CancellationToken);
+
+        using ManualResetEventSlim allowConsume = new(false);
+        Task consumer = Task.Run(
+            async () =>
+            {
+                await foreach (int _ in reader.ReadAllAsync(TestContext.Current.CancellationToken)
+                    .ConfigureAwait(false))
+                {
+                    allowConsume.Wait(TestContext.Current.CancellationToken);
+                }
+            },
+            TestContext.Current.CancellationToken);
+
+        const int Total = 40;
+        int accepted = 0;
+        while (accepted < Total && writer.TryWrite(accepted))
+        {
+            accepted++;
+        }
+
+        // The pump can only fill the bounded inbox, then it parks on the full
+        // inbox and leaves the ring full. An unbounded inbox would let it drain
+        // the ring into memory and accept the whole burst.
+        await Task.Delay(250, TestContext.Current.CancellationToken);
+        while (accepted < Total && writer.TryWrite(accepted))
+        {
+            accepted++;
+        }
+
+        Assert.True(
+            accepted < Total,
+            $"a bounded inbox should stall the producer, but accepted {accepted}/{Total}");
+
+        allowConsume.Set();
+        long deadline = Environment.TickCount64 + 10_000;
+        while (accepted < Total)
+        {
+            if (writer.TryWrite(accepted))
+            {
+                accepted++;
+            }
+            else
+            {
+                if (Environment.TickCount64 >= deadline)
+                {
+                    Assert.Fail(
+                        $"producer stalled: accepted={accepted}, consumer={consumer.Status}, " +
+                        $"ringCount={reader.Endpoint.Count}, " +
+                        $"consumerState={reader.Endpoint.ConsumerState}");
+                }
+
+                await Task.Delay(1, TestContext.Current.CancellationToken);
+            }
+        }
+
+        writer.Dispose();
+        await consumer.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.Equal(Total, accepted);
+    }
+
+    [Fact]
+    public async Task WriteAsyncTimesOutWhenTheConsumerIsDeadButRunning()
+    {
+        using SparcChannel<int> channel = SparcChannel<int>.CreateInProcess(
+            new InMemoryMemoryRegionFactory(), NewName(), Int32Codec.Instance, capacity: 2,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(channel.Writer.TryWrite(0));
+        Assert.True(channel.Writer.TryWrite(1));
+
+        RingBufferTimeoutException error = await Assert.ThrowsAsync<RingBufferTimeoutException>(
+            () => channel.Writer.WriteWithFullTimeoutAsync(
+                2, TimeSpan.FromMilliseconds(50), TestContext.Current.CancellationToken).AsTask());
+
+        Assert.Equal(TimeSpan.FromSeconds(30), SparcChannelWriter<int>.DefaultFullTimeout);
+        Assert.Contains(channel.Name, error.Message, StringComparison.Ordinal);
+        Assert.Contains("consumer state=Running", error.Message, StringComparison.Ordinal);
+        Assert.Contains("not published", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WriteAsyncInfiniteTimeoutWaitsUntilCancelled()
+    {
+        using SparcChannel<int> channel = SparcChannel<int>.CreateInProcess(
+            new InMemoryMemoryRegionFactory(), NewName(), Int32Codec.Instance, capacity: 2,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(channel.Writer.TryWrite(0));
+        Assert.True(channel.Writer.TryWrite(1));
+
+        using CancellationTokenSource cancellation = new();
+        Task write = channel.Writer.WriteWithFullTimeoutAsync(2, Timeout.InfiniteTimeSpan, cancellation.Token).AsTask();
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        Assert.False(write.IsCompleted);
+
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => write);
+    }
+
+    [Fact]
     public void ThrowingCodecLeavesTheWriterUsable()
     {
         using SparcChannel<Order> channel = SparcChannel<Order>.CreateInProcess(
@@ -268,6 +418,97 @@ public class ChannelTests
         Assert.True(channel.Writer.TryWrite(new Order(2, "ok")));
         Assert.True(channel.Reader.TryRead(out Order? value));
         Assert.Equal(2, value!.Id);
+    }
+
+    [Fact]
+    public async Task DecodeFailureNamesTheChannelTypeAndSequence()
+    {
+        FakeConsumerEndpoint endpoint = new(blockReads: false, (7, [1, 0, 0, 0]))
+        {
+            ProducerState = RingBufferEndpointState.Stopped,
+        };
+        using SparcChannelReader<int> reader = new(
+            endpoint, new ThrowingDecodeCodec(), TimeSpan.FromMilliseconds(20));
+
+        SparcException error = await Assert.ThrowsAsync<SparcException>(
+            async () =>
+            {
+                await foreach (int _ in reader.ReadAllAsync(TestContext.Current.CancellationToken)
+                    .ConfigureAwait(false))
+                {
+                }
+            });
+
+        Assert.Contains("fake-consumer", error.Message, StringComparison.Ordinal);
+        Assert.Contains("type 7", error.Message, StringComparison.Ordinal);
+        Assert.Contains("sequence 0", error.Message, StringComparison.Ordinal);
+        Assert.Contains("reader stopped", error.Message, StringComparison.Ordinal);
+        Assert.IsType<InvalidOperationException>(error.InnerException);
+    }
+
+    [Fact]
+    public void DirectReadDecodeFailureNamesTheChannelTypeAndSequence()
+    {
+        FakeConsumerEndpoint endpoint = new(blockReads: false, (7, [1, 0, 0, 0]));
+        using SparcChannelReader<int> reader = new(
+            endpoint, new ThrowingDecodeCodec(), TimeSpan.FromSeconds(1));
+
+        SparcException error = Assert.Throws<SparcException>(() => reader.TryRead(out _));
+
+        Assert.Contains("fake-consumer", error.Message, StringComparison.Ordinal);
+        Assert.Contains("type 7", error.Message, StringComparison.Ordinal);
+        Assert.Contains("message was dropped", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("stopped", error.Message, StringComparison.Ordinal);
+        Assert.IsType<InvalidOperationException>(error.InnerException);
+    }
+
+    [Fact]
+    public async Task TryReadSurfacesAPumpDecodeFailureInsteadOfReportingEmpty()
+    {
+        FakeConsumerEndpoint endpoint = new(blockReads: false, (7, [1, 0, 0, 0]))
+        {
+            ProducerState = RingBufferEndpointState.Stopped,
+        };
+        using SparcChannelReader<int> reader = new(
+            endpoint, new ThrowingDecodeCodec(), TimeSpan.FromMilliseconds(20));
+
+        await Assert.ThrowsAsync<SparcException>(
+            async () =>
+            {
+                await foreach (int _ in reader.ReadAllAsync(TestContext.Current.CancellationToken)
+                    .ConfigureAwait(false))
+                {
+                }
+            });
+
+        // The pump already faulted the inbox; a polling TryRead must throw, not
+        // report the faulted channel as merely empty.
+        Assert.Throws<SparcException>(() => reader.TryRead(out _));
+    }
+
+    [Fact]
+    public void OpenRejectsNonPositiveIdleTimeoutAndEmptyInboxBeforeClaimingTheRegion()
+    {
+        InMemoryMemoryRegionFactory factory = new();
+        string name = NewName();
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => SparcChannelReader<int>.Open(
+                factory,
+                name,
+                Int32Codec.Instance,
+                new SparcChannelReaderOptions { IdleTimeout = TimeSpan.Zero },
+                cancellationToken));
+
+        ArgumentOutOfRangeException inbox = Assert.Throws<ArgumentOutOfRangeException>(
+            () => SparcChannelReader<int>.Open(
+                factory,
+                name,
+                Int32Codec.Instance,
+                new SparcChannelReaderOptions { InboxCapacity = 0 },
+                cancellationToken));
+        Assert.Equal("options", inbox.ParamName);
     }
 
     public sealed record Order(int Id, string Sku);
@@ -367,7 +608,32 @@ public class ChannelTests
             throw new ObjectDisposedException(nameof(FakeConsumerEndpoint));
         }
 
-        public void Dispose() => _unblockReads.Set();
+        public bool IsDisposed { get; private set; }
+
+        public void Dispose()
+        {
+            IsDisposed = true;
+            _unblockReads.Set();
+        }
+    }
+
+    private sealed class BlockingDecodeCodec(
+        ManualResetEventSlim decodeStarted, ManualResetEventSlim releaseDecode) : ISparcCodec<int>
+    {
+        public int MaxSize => sizeof(int);
+
+        public int Encode(int item, Span<byte> destination)
+        {
+            BinaryPrimitives.WriteInt32LittleEndian(destination, item);
+            return sizeof(int);
+        }
+
+        public int Decode(ReadOnlySpan<byte> source)
+        {
+            decodeStarted.Set();
+            releaseDecode.Wait();
+            return BinaryPrimitives.ReadInt32LittleEndian(source);
+        }
     }
 
     private sealed class Int32Codec : ISparcCodec<int>
@@ -402,5 +668,19 @@ public class ChannelTests
 
         public Order Decode(ReadOnlySpan<byte> source) =>
             new(BinaryPrimitives.ReadInt32LittleEndian(source), string.Empty);
+    }
+
+    private sealed class ThrowingDecodeCodec : ISparcCodec<int>
+    {
+        public int MaxSize => sizeof(int);
+
+        public int Encode(int item, Span<byte> destination)
+        {
+            BinaryPrimitives.WriteInt32LittleEndian(destination, item);
+            return sizeof(int);
+        }
+
+        public int Decode(ReadOnlySpan<byte> source) =>
+            throw new InvalidOperationException("codec decode failure");
     }
 }

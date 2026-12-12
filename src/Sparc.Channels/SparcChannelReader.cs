@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using System.Threading.Channels;
 using Sparc.Core;
 
@@ -18,6 +19,12 @@ namespace Sparc.Channels;
 /// (endpoint state <c>Stopped</c>/<c>Faulted</c>) or fails.
 /// </para>
 /// <para>
+/// Decoded messages wait in a bounded in-process inbox
+/// (<see cref="SparcChannelReaderOptions.InboxCapacity"/>). When the application
+/// falls behind, the pump stops draining the ring, so the ring fills and the
+/// producer is back-pressured instead of the consumer buffering without bound.
+/// </para>
+/// <para>
 /// While only <see cref="TryRead"/> is used, no thread is started: it reads the
 /// endpoint directly. <see cref="TryRead"/> is safe to call concurrently with
 /// itself and with <see cref="ReadAsync"/>/<see cref="ReadAllAsync"/>; the
@@ -32,8 +39,7 @@ public sealed class SparcChannelReader<T> : IDisposable
 
     private readonly IConsumerEndpoint _endpoint;
     private readonly ISparcCodec<T> _codec;
-    private readonly Channel<T> _inbox = Channel.CreateUnbounded<T>(
-        new UnboundedChannelOptions { SingleReader = false, SingleWriter = true });
+    private readonly Channel<T> _inbox;
     private readonly CancellationTokenSource _cancellation = new();
     private readonly TimeSpan _idleTimeout;
 #if NET9_0_OR_GREATER
@@ -45,11 +51,26 @@ public sealed class SparcChannelReader<T> : IDisposable
     private int _pumpStarted;
     private int _disposed;
 
-    internal SparcChannelReader(IConsumerEndpoint endpoint, ISparcCodec<T> codec, TimeSpan idleTimeout)
+    internal SparcChannelReader(
+        IConsumerEndpoint endpoint,
+        ISparcCodec<T> codec,
+        TimeSpan idleTimeout,
+        int inboxCapacity = SparcChannelReaderOptions.DefaultInboxCapacity)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(inboxCapacity, 1);
+
         _endpoint = endpoint;
         _codec = codec;
         _idleTimeout = idleTimeout;
+        _inbox = Channel.CreateBounded<T>(new BoundedChannelOptions(inboxCapacity)
+        {
+            SingleReader = false,
+            SingleWriter = true,
+            // When the application falls behind, the pump waits instead of
+            // buffering without bound: the ring fills and the producer is
+            // back-pressured.
+            FullMode = BoundedChannelFullMode.Wait,
+        });
     }
 
     /// <summary>The underlying role-typed endpoint (for states and diagnostics).</summary>
@@ -89,17 +110,70 @@ public sealed class SparcChannelReader<T> : IDisposable
     {
         ArgumentNullException.ThrowIfNull(factory);
         ArgumentNullException.ThrowIfNull(codec);
+        return Open(
+            factory,
+            name,
+            codec,
+            new SparcChannelReaderOptions
+            {
+                Capacity = capacity,
+                SlotSize = slotSize,
+                RingOptions = options,
+                IdleTimeout = idleTimeout,
+            },
+            cancellationToken);
+    }
 
-        TimeSpan effectiveIdleTimeout = idleTimeout ?? DefaultIdleTimeout;
-        if (effectiveIdleTimeout < TimeSpan.Zero)
+    /// <summary>
+    /// Creates the region if needed, claims the consumer role and returns the
+    /// reader, with an explicit inbox bound and ring options.
+    /// </summary>
+    /// <param name="factory">Transport that creates or opens the region.</param>
+    /// <param name="name">Region name both processes share.</param>
+    /// <param name="codec">Message codec.</param>
+    /// <param name="options">Geometry, addressing and inbox bound.</param>
+    /// <param name="cancellationToken">Bounds the role-claim retry loop.</param>
+    public static SparcChannelReader<T> Open(
+        IIpcMemoryRegionFactory factory,
+        string name,
+        ISparcCodec<T> codec,
+        SparcChannelReaderOptions options,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(factory);
+        ArgumentNullException.ThrowIfNull(codec);
+        ArgumentNullException.ThrowIfNull(options);
+
+        TimeSpan effectiveIdleTimeout = options.IdleTimeout ?? DefaultIdleTimeout;
+        if (effectiveIdleTimeout <= TimeSpan.Zero)
         {
             throw new ArgumentOutOfRangeException(
-                nameof(idleTimeout), effectiveIdleTimeout, "The idle timeout must not be negative.");
+                nameof(options), effectiveIdleTimeout, "The idle timeout must be positive.");
+        }
+
+        if (options.InboxCapacity < 1)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options), options.InboxCapacity, "InboxCapacity must be at least 1.");
         }
 
         IConsumerEndpoint endpoint = SparcRing.OpenConsumer(
-            factory, name, capacity, SparcChannelWriter<T>.ResolveSlotSize(codec, slotSize), options, cancellationToken);
-        return new SparcChannelReader<T>(endpoint, codec, effectiveIdleTimeout);
+            factory,
+            name,
+            options.Capacity,
+            SparcChannelWriter<T>.ResolveSlotSize(codec, options.SlotSize),
+            options.RingOptions,
+            cancellationToken);
+        try
+        {
+            return new SparcChannelReader<T>(
+                endpoint, codec, effectiveIdleTimeout, options.InboxCapacity);
+        }
+        catch
+        {
+            endpoint.Dispose();
+            throw;
+        }
     }
 
     /// <summary>
@@ -112,7 +186,7 @@ public sealed class SparcChannelReader<T> : IDisposable
 
         if (Volatile.Read(ref _pumpStarted) != 0)
         {
-            return _inbox.Reader.TryRead(out item);
+            return TryReadInbox(out item);
         }
 
         // The gate serializes concurrent TryRead calls and excludes EnsurePump,
@@ -120,22 +194,43 @@ public sealed class SparcChannelReader<T> : IDisposable
         // race the first async read.
         lock (_directReadGate)
         {
+            ThrowIfDisposed(); // Dispose may have unmapped the endpoint while we waited.
+
             if (Volatile.Read(ref _pumpStarted) != 0) // pump started while we waited
             {
-                return _inbox.Reader.TryRead(out item);
+                return TryReadInbox(out item);
             }
 
             if (_endpoint.TryBeginRead(out ReadLease lease))
             {
                 using (lease)
                 {
-                    item = _codec.Decode(lease.Payload);
+                    item = DecodeOrThrow(lease, stopsStream: false);
                     return true;
                 }
             }
         }
 
         item = default;
+        return false;
+    }
+
+    /// <summary>
+    /// Reads the pump's inbox, surfacing a stored pump failure instead of
+    /// reporting a faulted channel as merely empty.
+    /// </summary>
+    private bool TryReadInbox([MaybeNullWhen(false)] out T item)
+    {
+        if (_inbox.Reader.TryRead(out item))
+        {
+            return true;
+        }
+
+        if (_inbox.Reader.Completion.IsFaulted)
+        {
+            _inbox.Reader.Completion.GetAwaiter().GetResult(); // rethrows the stored failure
+        }
+
         return false;
     }
 
@@ -150,7 +245,18 @@ public sealed class SparcChannelReader<T> : IDisposable
         }
 
         EnsurePump();
-        return await _inbox.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await _inbox.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (ChannelClosedException exception) when (exception.InnerException is SparcException)
+        {
+            // ChannelClosedException would wrap the decode failure; surface the
+            // same SparcException the direct TryRead path throws, preserving the
+            // stack trace from the pump.
+            ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
+            throw;
+        }
     }
 
     /// <summary>Completes when a message is available or returns false when the channel completed.</summary>
@@ -179,7 +285,12 @@ public sealed class SparcChannelReader<T> : IDisposable
         }
     }
 
-    /// <summary>Stops the pump and disposes the endpoint.</summary>
+    /// <summary>
+    /// Stops the pump, waits for it to leave the region, and disposes the
+    /// endpoint. Waiting matters: unmapping the region under a pump that is
+    /// inside <c>Read</c> or <c>Decode</c> is an access violation, not an
+    /// <see cref="ObjectDisposedException"/>.
+    /// </summary>
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0)
@@ -188,25 +299,38 @@ public sealed class SparcChannelReader<T> : IDisposable
         }
 
         _cancellation.Cancel();
-
-        _endpoint.Dispose();
         _inbox.Writer.TryComplete();
 
-        if (_pump is { IsCompleted: false })
+        Task? pump;
+        lock (_directReadGate)
         {
-            // The pump may still be observing the token; dispose only once it
-            // has finished so Dispose never overlaps a Cancel.
-            _ = _pump.ContinueWith(
-                static (_, state) => ((CancellationTokenSource)state!).Dispose(),
-                _cancellation,
-                CancellationToken.None,
-                TaskContinuationOptions.ExecuteSynchronously,
-                TaskScheduler.Default);
+            pump = _pump; // EnsurePump installs the task under this gate.
         }
-        else
+
+        if (pump is not null)
         {
-            _cancellation.Dispose();
+            try
+            {
+                // No bound: a codec that never returns already hangs the reader;
+                // returning early would trade that hang for an unmapped-memory
+                // fault.
+                pump.GetAwaiter().GetResult();
+            }
+            catch (Exception)
+            {
+                // PumpLoop reports failures through the inbox; disposal is not
+                // the place to rethrow them.
+            }
         }
+
+        lock (_directReadGate)
+        {
+            // Serializes with a direct TryRead that captured the endpoint before
+            // _disposed was set.
+            _endpoint.Dispose();
+        }
+
+        _cancellation.Dispose();
     }
 
     private void EnsurePump()
@@ -222,6 +346,7 @@ public sealed class SparcChannelReader<T> : IDisposable
         // the pump: once _pumpStarted is visible, every reader takes the inbox.
         lock (_directReadGate)
         {
+            ThrowIfDisposed(); // Dispose may have won the gate while we waited.
             if (Interlocked.CompareExchange(ref _pumpStarted, 1, 0) == 0)
             {
                 _pump = Task.Factory.StartNew(
@@ -267,7 +392,7 @@ public sealed class SparcChannelReader<T> : IDisposable
 
                 using (lease)
                 {
-                    _inbox.Writer.TryWrite(_codec.Decode(lease.Payload));
+                    WriteToInbox(DecodeOrThrow(lease, stopsStream: true));
                 }
             }
         }
@@ -303,9 +428,49 @@ public sealed class SparcChannelReader<T> : IDisposable
 
             using (lease)
             {
-                _inbox.Writer.TryWrite(_codec.Decode(lease.Payload));
+                WriteToInbox(DecodeOrThrow(lease, stopsStream: true));
             }
         }
+    }
+
+    /// <summary>
+    /// Decodes one lease, turning a codec failure into an error that names the
+    /// channel, the slot's type tag and the sequence of the dropped message.
+    /// The lease has already advanced <c>head</c> when the caller sees the
+    /// wrapped exception, so the message is not retried.
+    /// </summary>
+    private T DecodeOrThrow(in ReadLease lease, bool stopsStream)
+    {
+        try
+        {
+            return _codec.Decode(lease.Payload);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // HeadSequence still points at this lease's slot: the lease advances
+            // it only when disposed.
+            string outcome = stopsStream
+                ? "the message was dropped and the reader stopped."
+                : "the message was dropped.";
+            throw new SparcException(
+                $"Channel '{Name}' could not decode a message with type {lease.Type} " +
+                $"at sequence {_endpoint.HeadSequence} ({lease.Length} bytes); {outcome}",
+                exception);
+        }
+    }
+
+    private void WriteToInbox(T item)
+    {
+        // Fast path: no Task allocation per message when the inbox has room.
+        if (_inbox.Writer.TryWrite(item))
+        {
+            return;
+        }
+
+        // FullMode.Wait: park the pump until the application drains a slot or
+        // the reader is disposed; this is what back-pressures the ring. AsTask
+        // is required: the backing ValueTask cannot be blocked on while pending.
+        _inbox.Writer.WriteAsync(item, _cancellation.Token).AsTask().GetAwaiter().GetResult();
     }
 
     private void ThrowIfDisposed()
