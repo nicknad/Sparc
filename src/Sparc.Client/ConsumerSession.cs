@@ -31,7 +31,7 @@ public sealed class ConsumerSession
             throw new ArgumentOutOfRangeException(
                 nameof(options), "IdleTimeout must be non-negative or Timeout.InfiniteTimeSpan.");
         }
-        if (options.WaitMode == SessionWaitMode.Notification && options.Notification is null)
+        if (options.WaitMode is SessionWaitMode.Notification && options.Notification is null)
         {
             throw new ArgumentException(
                 "WaitMode.Notification requires a SessionNotification instance.", nameof(options));

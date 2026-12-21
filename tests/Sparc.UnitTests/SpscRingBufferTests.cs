@@ -144,7 +144,7 @@ public class SpscRingBufferTests
 
         for (int operation = 0; operation < 200_000; operation++)
         {
-            if (reference.Count == 0 || random.Next(2) == 0)
+            if (reference.Count is 0 || random.Next(2) is 0)
             {
                 byte[] payload = new byte[random.Next(buffer.MaxPayloadSize + 1)];
                 random.NextBytes(payload);

@@ -71,7 +71,7 @@ public ref struct SparcStreamReadBuffer
         _timeout = timeout;
         _cancellationToken = cancellationToken;
         _hasLease = true;
-        _leaseIsLast = (flags & ChunkFraming.LastFlag) != 0;
+        _leaseIsLast = (flags & ChunkFraming.LastFlag) is not 0;
         _endReached = false;
         _disposed = false;
         Type = lease.Type;
@@ -95,7 +95,7 @@ public ref struct SparcStreamReadBuffer
         {
             int flags = ReadFlags(ref lease);
 
-            if ((flags & ChunkFraming.FirstFlag) != 0)
+            if ((flags & ChunkFraming.FirstFlag) is not 0)
             {
                 if (ChunkFraming.IsAborted(flags))
                 {
@@ -118,7 +118,7 @@ public ref struct SparcStreamReadBuffer
         {
             int flags = ReadFlags(ref lease);
 
-            if ((flags & ChunkFraming.FirstFlag) != 0)
+            if ((flags & ChunkFraming.FirstFlag) is not 0)
             {
                 if (ChunkFraming.IsAborted(flags))
                 {
@@ -174,7 +174,7 @@ public ref struct SparcStreamReadBuffer
         ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfNegative(sizeHint);
 
-        if (sizeHint == 0)
+        if (sizeHint is 0)
         {
             span = GetUnreadSpan();
             return true;
@@ -187,7 +187,7 @@ public ref struct SparcStreamReadBuffer
             return true;
         }
 
-        if (scratchAvailable == 0)
+        if (scratchAvailable is 0)
         {
             // Contiguous fast path: no stitched bytes to preserve, so a window
             // inside the current chunk needs no scratch at all.
@@ -282,7 +282,7 @@ public ref struct SparcStreamReadBuffer
     public void CopyTo(Span<byte> destination)
     {
         ThrowIfDisposed();
-        if (destination.Length == 0)
+        if (destination.Length is 0)
         {
             return;
         }
@@ -426,7 +426,7 @@ public ref struct SparcStreamReadBuffer
             throw new RingBufferCorruptedException("The producer aborted the message.");
         }
 
-        if ((flags & ChunkFraming.FirstFlag) != 0)
+        if ((flags & ChunkFraming.FirstFlag) is not 0)
         {
             lease.Dispose();
             throw new RingBufferCorruptedException(
@@ -435,7 +435,7 @@ public ref struct SparcStreamReadBuffer
 
         _lease = lease;
         _leaseOffset = ChunkFraming.HeaderSize;
-        _leaseIsLast = (flags & ChunkFraming.LastFlag) != 0;
+        _leaseIsLast = (flags & ChunkFraming.LastFlag) is not 0;
         _hasLease = true;
         FinishIfEmpty();
     }

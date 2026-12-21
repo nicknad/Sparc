@@ -109,7 +109,7 @@ public sealed class GeometryAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        if (value <= 0 || (value & (value - 1)) != 0)
+        if (value <= 0 || (value & (value - 1)) is not 0)
         {
             context.ReportDiagnostic(Diagnostic.Create(
                 Rule, context.Operation.Syntax.GetLocation(),

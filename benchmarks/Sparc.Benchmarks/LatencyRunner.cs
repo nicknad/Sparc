@@ -416,13 +416,13 @@ internal static class LatencyRunner
     private static double Median(IEnumerable<double> values)
     {
         double[] sorted = values.OrderBy(static v => v).ToArray();
-        if (sorted.Length == 0)
+        if (sorted.Length is 0)
         {
             return 0;
         }
 
         int middle = sorted.Length / 2;
-        return sorted.Length % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+        return sorted.Length % 2 is 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
     }
 
     private static string FormatSize(int size) => size >= 1024 ? string.Create(CultureInfo.InvariantCulture, $"{size / 1024} KB") : string.Create(CultureInfo.InvariantCulture, $"{size} B");

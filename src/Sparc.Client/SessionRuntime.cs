@@ -50,7 +50,7 @@ internal static class SessionRuntime
         ref SpinWait spin,
         CancellationToken cancellationToken)
     {
-        if (waitMode == SessionWaitMode.Notification)
+        if (waitMode is SessionWaitMode.Notification)
         {
             try
             {
@@ -84,7 +84,7 @@ internal static class SessionRuntime
             return;
         }
 
-        if (waitMode == SessionWaitMode.SpinOnly)
+        if (waitMode is SessionWaitMode.SpinOnly)
         {
             Thread.SpinWait(64);
         }
@@ -100,7 +100,7 @@ internal static class SessionRuntime
         SessionNotification? notification,
         bool signalData)
     {
-        if (waitMode != SessionWaitMode.Notification)
+        if (waitMode is not SessionWaitMode.Notification)
         {
             return;
         }

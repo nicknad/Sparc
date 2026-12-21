@@ -166,7 +166,7 @@ internal static class RegressionRunner
         }
 
         Baseline? saved = JsonSerializer.Deserialize<Baseline>(File.ReadAllText(baselinePath), JsonOptions);
-        if (saved?.Scenarios is null || saved.Scenarios.Count == 0)
+        if (saved?.Scenarios is null || saved.Scenarios.Count is 0)
         {
             Console.Error.WriteLine($"baseline at {baselinePath} is empty or invalid.");
             return 2;
@@ -176,7 +176,7 @@ internal static class RegressionRunner
         Console.WriteLine();
 
         int failures = Print(results, saved.Scenarios, tolerance);
-        return failures == 0 ? 0 : 1;
+        return failures is 0 ? 0 : 1;
     }
 
     private static int Print(
@@ -230,7 +230,7 @@ internal static class RegressionRunner
 
         if (baseline is not null)
         {
-            Console.WriteLine(failures == 0
+            Console.WriteLine(failures is 0
                 ? "PASS"
                 : string.Create(CultureInfo.InvariantCulture, $"FAIL: {failures} scenario(s) below tolerance"));
         }

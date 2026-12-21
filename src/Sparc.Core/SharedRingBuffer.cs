@@ -672,10 +672,10 @@ internal sealed class SharedRingBuffer : IProducerEndpoint, IConsumerEndpoint
                 "Connect must be called before an endpoint can read the peer's waiting flag.");
         }
 
-        RingBufferEndpointRole peer = role == RingBufferEndpointRole.Producer
+        RingBufferEndpointRole peer = role is RingBufferEndpointRole.Producer
             ? RingBufferEndpointRole.Consumer
             : RingBufferEndpointRole.Producer;
-        return _region.ReadWaiting(peer) != 0;
+        return _region.ReadWaiting(peer) is not 0;
     }
 
     /// <summary>Marks this endpoint as faulted so the peer can stop waiting for it.</summary>
@@ -692,7 +692,7 @@ internal sealed class SharedRingBuffer : IProducerEndpoint, IConsumerEndpoint
 
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        if (Interlocked.Exchange(ref _disposed, 1) is not 0)
         {
             return;
         }
@@ -726,6 +726,6 @@ internal sealed class SharedRingBuffer : IProducerEndpoint, IConsumerEndpoint
 
     private void ThrowIfDisposed()
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) is not 0, this);
     }
 }

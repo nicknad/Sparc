@@ -105,14 +105,14 @@ internal static class TransferRunner
                         throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"Message {sequence}: checksum mismatch."));
                     }
 
-                    if (type != 1)
+                    if (type is not 1)
                     {
                         throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"Message {sequence}: type {type}, expected 1."));
                     }
 
                     for (int i = 16; i < bytesRead; i++)
                     {
-                        if (destination[i] != 0x5A)
+                        if (destination[i] is not 0x5A)
                         {
                             throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"Message {sequence}: payload byte {i} corrupted."));
                         }

@@ -135,13 +135,13 @@ internal static class SessionRunEngine
         {
             SessionRunStep step = role.Step(cancellationToken);
 
-            if (step.Kind == SessionRunStepKind.Terminal)
+            if (step.Kind is SessionRunStepKind.Terminal)
             {
                 terminal = step;
                 break;
             }
 
-            if (step.Kind == SessionRunStepKind.Stalled)
+            if (step.Kind is SessionRunStepKind.Stalled)
             {
                 SessionRuntime.WaitForNotification(
                     context.Endpoint,

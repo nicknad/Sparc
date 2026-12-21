@@ -152,7 +152,7 @@ public sealed class InMemoryMemoryRegionFactory : IIpcMemoryRegionFactory
         {
             get
             {
-                ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+                ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) is not 0, this);
                 return _pointer;
             }
         }

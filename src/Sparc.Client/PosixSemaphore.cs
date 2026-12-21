@@ -80,7 +80,7 @@ internal sealed class PosixSemaphore : IDisposable
         Timespec deadline = Timespec.FromUtcNow(timeout);
         while (true)
         {
-            if (sem_timedwait(_handle, ref deadline) == 0)
+            if (sem_timedwait(_handle, ref deadline) is 0)
             {
                 return true;
             }
@@ -103,7 +103,7 @@ internal sealed class PosixSemaphore : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) == 0)
+        if (Interlocked.Exchange(ref _disposed, 1) is 0)
         {
             IntPtr handle = Interlocked.Exchange(ref _handle, IntPtr.Zero);
             if (handle != IntPtr.Zero)

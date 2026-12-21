@@ -96,7 +96,7 @@ public sealed class SparcStreamReader : IDisposable
         TimeSpan? timeout = null,
         CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) is not 0, this);
         return SparcStreamReadBuffer.Begin(_endpoint, scratch, timeout ?? DefaultTimeout, cancellationToken);
     }
 
@@ -115,7 +115,7 @@ public sealed class SparcStreamReader : IDisposable
         TimeSpan? timeout = null,
         CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) is not 0, this);
         return SparcStreamReadBuffer.TryBegin(
             _endpoint, scratch, timeout ?? DefaultTimeout, cancellationToken, out buffer);
     }
@@ -138,14 +138,14 @@ public sealed class SparcStreamReader : IDisposable
         TimeSpan? timeout = null,
         CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) is not 0, this);
         TimeSpan wait = timeout ?? DefaultTimeout;
 
         ReadLease lease = LeaseNext(wait, cancellationToken);
         while (true)
         {
             int flags = ChunkFraming.ReadFlags(lease.Payload);
-            if ((flags & ChunkFraming.FirstFlag) == 0)
+            if ((flags & ChunkFraming.FirstFlag) is 0)
             {
                 lease.Dispose();
                 lease = LeaseNext(wait, cancellationToken);
@@ -173,7 +173,7 @@ public sealed class SparcStreamReader : IDisposable
 
                 data.CopyTo(destination[total..]);
                 total += data.Length;
-                bool last = (flags & ChunkFraming.LastFlag) != 0;
+                bool last = (flags & ChunkFraming.LastFlag) is not 0;
                 lease.Dispose();
                 if (last)
                 {
@@ -182,7 +182,7 @@ public sealed class SparcStreamReader : IDisposable
 
                 lease = LeaseNext(wait, cancellationToken);
                 flags = ChunkFraming.ReadFlags(lease.Payload);
-                if ((flags & ChunkFraming.FirstFlag) != 0)
+                if ((flags & ChunkFraming.FirstFlag) is not 0)
                 {
                     break; // producer restarted mid-message: abandon the partial tail
                 }
@@ -193,7 +193,7 @@ public sealed class SparcStreamReader : IDisposable
     /// <summary>Disposes the endpoint, which publishes the graceful stop to the producer.</summary>
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) == 0)
+        if (Interlocked.Exchange(ref _disposed, 1) is 0)
         {
             _endpoint.Dispose();
         }

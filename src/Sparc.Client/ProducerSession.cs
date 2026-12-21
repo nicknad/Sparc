@@ -25,7 +25,7 @@ public sealed class ProducerSession
     {
         ArgumentNullException.ThrowIfNull(buffer);
         ArgumentNullException.ThrowIfNull(options);
-        if (options.WaitMode == SessionWaitMode.Notification && options.Notification is null)
+        if (options.WaitMode is SessionWaitMode.Notification && options.Notification is null)
         {
             throw new ArgumentException(
                 "WaitMode.Notification requires a SessionNotification instance.", nameof(options));

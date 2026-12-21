@@ -43,7 +43,7 @@ public class WindowsSectionSecurityTests
             aces.Add((ace.AceType, ace.SecurityIdentifier.Value, ace.AccessMask));
         }
 
-        bool isProtected = (descriptor.ControlFlags & ControlFlags.DiscretionaryAclProtected) != ControlFlags.None;
+        bool isProtected = (descriptor.ControlFlags & ControlFlags.DiscretionaryAclProtected) is not ControlFlags.None;
 #pragma warning restore CA1416
         return (isProtected, aces);
     }

@@ -52,7 +52,7 @@ public sealed class NamedSessionSignal : ISessionSignal
     /// <inheritdoc />
     public void Signal()
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) is not 0, this);
 
         if (_semaphore is not null)
         {
@@ -75,7 +75,7 @@ public sealed class NamedSessionSignal : ISessionSignal
     /// <inheritdoc />
     public bool Wait(TimeSpan timeout, CancellationToken cancellationToken)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) is not 0, this);
         long deadline = timeout == Timeout.InfiniteTimeSpan
             ? long.MaxValue
             : Environment.TickCount64 + long.CreateTruncating(timeout.TotalMilliseconds);
@@ -110,7 +110,7 @@ public sealed class NamedSessionSignal : ISessionSignal
 
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) == 0)
+        if (Interlocked.Exchange(ref _disposed, 1) is 0)
         {
             _semaphore?.Dispose();
             _posix?.Dispose();

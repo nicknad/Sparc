@@ -66,14 +66,14 @@ internal sealed unsafe class WindowsSectionMemoryRegion : IIpcMemoryRegion
         {
             // Matches InMemoryMemoryRegionFactory.Region: fail loudly rather
             // than hand out a pointer into an unmapped view.
-            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) is not 0, this);
             return _view;
         }
     }
 
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        if (Interlocked.Exchange(ref _disposed, 1) is not 0)
         {
             return;
         }

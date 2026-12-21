@@ -71,7 +71,7 @@ internal struct ProducerRole : ISessionRunRole
             // a StoreLoad reorder on weak memory models lets both sides miss each
             // other and the consumer sleeps a full wait slice. Spin modes never
             // set the flag, so they skip the fence entirely.
-            if (_options.WaitMode == SessionWaitMode.Notification)
+            if (_options.WaitMode is SessionWaitMode.Notification)
             {
                 Interlocked.MemoryBarrier();
                 SessionRuntime.SignalIfPeerWaiting(

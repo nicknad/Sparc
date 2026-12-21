@@ -66,7 +66,7 @@ public sealed class WindowsSectionSecurity : IpcMemoryRegionSecurity
     public static WindowsSectionSecurity ForSids(params SecurityIdentifier[] securityIdentifiers)
     {
         ArgumentNullException.ThrowIfNull(securityIdentifiers);
-        if (securityIdentifiers.Length == 0)
+        if (securityIdentifiers.Length is 0)
         {
             throw new ArgumentException("At least one identity must be granted access.", nameof(securityIdentifiers));
         }
@@ -99,7 +99,7 @@ public sealed class WindowsSectionSecurity : IpcMemoryRegionSecurity
     public static WindowsSectionSecurity ForAccountNames(params string[] accountNames)
     {
         ArgumentNullException.ThrowIfNull(accountNames);
-        if (accountNames.Length == 0)
+        if (accountNames.Length is 0)
         {
             throw new ArgumentException("At least one account must be granted access.", nameof(accountNames));
         }

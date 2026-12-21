@@ -131,7 +131,7 @@ public class SessionRunEngineTests
 
         public SessionRunStep Step(CancellationToken cancellationToken)
         {
-            if (StopWith != SessionTerminalEvent.CountReached)
+            if (StopWith is not SessionTerminalEvent.CountReached)
             {
                 return SessionRunStep.Stop(StopWith);
             }

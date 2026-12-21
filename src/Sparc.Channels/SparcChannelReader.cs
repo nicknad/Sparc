@@ -185,7 +185,7 @@ public sealed class SparcChannelReader<T> : IDisposable
     {
         ThrowIfDisposed();
 
-        if (Volatile.Read(ref _pumpStarted) != 0)
+        if (Volatile.Read(ref _pumpStarted) is not 0)
         {
             return TryReadInbox(out item);
         }
@@ -197,7 +197,7 @@ public sealed class SparcChannelReader<T> : IDisposable
         {
             ThrowIfDisposed(); // Dispose may have unmapped the endpoint while we waited.
 
-            if (Volatile.Read(ref _pumpStarted) != 0) // pump started while we waited
+            if (Volatile.Read(ref _pumpStarted) is not 0) // pump started while we waited
             {
                 return TryReadInbox(out item);
             }
@@ -294,7 +294,7 @@ public sealed class SparcChannelReader<T> : IDisposable
     /// </summary>
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        if (Interlocked.Exchange(ref _disposed, 1) is not 0)
         {
             return;
         }
@@ -338,7 +338,7 @@ public sealed class SparcChannelReader<T> : IDisposable
     {
         ThrowIfDisposed();
 
-        if (Volatile.Read(ref _pumpStarted) != 0)
+        if (Volatile.Read(ref _pumpStarted) is not 0)
         {
             return;
         }
@@ -348,7 +348,7 @@ public sealed class SparcChannelReader<T> : IDisposable
         lock (_directReadGate)
         {
             ThrowIfDisposed(); // Dispose may have won the gate while we waited.
-            if (Interlocked.CompareExchange(ref _pumpStarted, 1, 0) == 0)
+            if (Interlocked.CompareExchange(ref _pumpStarted, 1, 0) is 0)
             {
                 _pump = Task.Factory.StartNew(
                     PumpLoop,
@@ -476,6 +476,6 @@ public sealed class SparcChannelReader<T> : IDisposable
 
     private void ThrowIfDisposed()
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) is not 0, this);
     }
 }

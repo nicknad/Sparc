@@ -93,7 +93,7 @@ internal sealed class CommonOptions
 
     public void Validate()
     {
-        if (Name.Length == 0 && SectionHandle is null)
+        if (Name.Length is 0 && SectionHandle is null)
         {
             throw new UsageException("--name is required (or pass --section-handle).");
         }

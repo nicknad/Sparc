@@ -39,7 +39,7 @@ internal static class BufferExtensions
     {
         int byteCount = Encoding.UTF8.GetByteCount(value);
         WriteVarUInt64(ref writer, ulong.CreateTruncating(byteCount));
-        if (byteCount == 0)
+        if (byteCount is 0)
         {
             return;
         }
@@ -79,7 +79,7 @@ internal static class BufferExtensions
             byte current = span[0];
             reader.Advance(1);
             value |= ulong.CreateTruncating(current & 0x7F) << shift;
-            if ((current & 0x80) == 0)
+            if ((current & 0x80) is 0)
             {
                 return value;
             }
@@ -97,7 +97,7 @@ internal static class BufferExtensions
     public static string ReadString(ref SparcStreamReadBuffer reader)
     {
         int length = int.CreateChecked(ReadVarUInt64(ref reader));
-        if (length == 0)
+        if (length is 0)
         {
             return string.Empty;
         }

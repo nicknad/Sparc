@@ -180,7 +180,7 @@ public class ChunkStreamFuzzTests
 
     private static void PublishChunked(IProducerEndpoint producer, int type, byte[] message, int chunkSize)
     {
-        if (message.Length == 0)
+        if (message.Length is 0)
         {
             PublishRawChunk(producer, type, ChunkFraming.FirstFlag | ChunkFraming.LastFlag, []);
             return;
@@ -190,7 +190,7 @@ public class ChunkStreamFuzzTests
         while (offset < message.Length)
         {
             int length = Math.Min(chunkSize, message.Length - offset);
-            int flags = (offset == 0 ? ChunkFraming.FirstFlag : 0)
+            int flags = (offset is 0 ? ChunkFraming.FirstFlag : 0)
                 | (offset + length == message.Length ? ChunkFraming.LastFlag : 0);
             PublishRawChunk(producer, type, flags, message.AsSpan(offset, length));
             offset += length;

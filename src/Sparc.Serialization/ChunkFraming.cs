@@ -28,12 +28,12 @@ internal static class ChunkFraming
         }
 
         int flags = BinaryPrimitives.ReadInt32LittleEndian(chunk);
-        if ((flags & ~KnownFlags) != 0)
+        if ((flags & ~KnownFlags) is not 0)
         {
             throw new RingBufferCorruptedException($"Chunk declares unknown flags 0x{flags:X8}.");
         }
 
-        if ((flags & LastFlag) == 0 && chunk.Length == HeaderSize)
+        if ((flags & LastFlag) is 0 && chunk.Length == HeaderSize)
         {
             throw new RingBufferCorruptedException("Chunk has no payload but is not the message's last chunk.");
         }
@@ -41,7 +41,7 @@ internal static class ChunkFraming
         return flags;
     }
 
-    public static bool IsAborted(int flags) => (flags & AbortFlag) != 0;
+    public static bool IsAborted(int flags) => (flags & AbortFlag) is not 0;
 
     public static unsafe void WriteFlags(byte* chunk, bool first, bool last, bool abort = false)
     {

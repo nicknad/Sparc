@@ -200,7 +200,7 @@ public sealed class LatencyHistogram
 
     private static long LowerBoundTicks(int index)
     {
-        if (index == 0)
+        if (index is 0)
         {
             return 0;
         }

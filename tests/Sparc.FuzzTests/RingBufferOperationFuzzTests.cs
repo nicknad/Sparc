@@ -38,7 +38,7 @@ public class RingBufferOperationFuzzTests
             }
 
             Assert.Equal(reference.Count, buffer.Count);
-            Assert.Equal(reference.Count == 0, buffer.IsEmpty);
+            Assert.Equal(reference.Count is 0, buffer.IsEmpty);
         }
 
         void CopyWrite()
@@ -56,7 +56,7 @@ public class RingBufferOperationFuzzTests
         void CopyRead()
         {
             bool read = buffer.TryRead(destination, out int bytesRead, out int type);
-            if (reference.Count == 0)
+            if (reference.Count is 0)
             {
                 Assert.False(read);
                 return;
@@ -81,7 +81,7 @@ public class RingBufferOperationFuzzTests
             }
 
             payload.CopyTo(slot);
-            if (random.Next(2) == 0)
+            if (random.Next(2) is 0)
             {
                 buffer.CommitWrite();
                 reference.Enqueue((type, payload));
@@ -95,7 +95,7 @@ public class RingBufferOperationFuzzTests
         void LeaseRead()
         {
             bool peeked = buffer.TryPeek(out ReadOnlySpan<byte> payload, out int length, out int type);
-            if (reference.Count == 0)
+            if (reference.Count is 0)
             {
                 Assert.False(peeked);
                 return;

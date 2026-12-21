@@ -102,7 +102,7 @@ public unsafe struct SparcStreamWriteBuffer : IWriteBuffer
         }
 
         int remaining = ChunkDataCapacity - _used;
-        if (sizeHint > remaining || (sizeHint == 0 && remaining == 0))
+        if (sizeHint > remaining || (sizeHint is 0 && remaining is 0))
         {
             CommitChunk(last: false);
             ReserveChunk();

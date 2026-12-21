@@ -73,14 +73,14 @@ public sealed class SparcStreamWriter : IDisposable
     /// <param name="type">Caller-defined message tag stored on every chunk.</param>
     public SparcStreamWriteBuffer BeginMessage(int type)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) is not 0, this);
         return new SparcStreamWriteBuffer(_endpoint, type);
     }
 
     /// <summary>Disposes the endpoint, which publishes the graceful stop to the consumer.</summary>
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) == 0)
+        if (Interlocked.Exchange(ref _disposed, 1) is 0)
         {
             _endpoint.Dispose();
         }

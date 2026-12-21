@@ -26,7 +26,7 @@ public sealed class LockQueuePump : TwoThreadPump
         byte[] item;
         lock (_gate)
         {
-            if (_queue.Count == 0)
+            if (_queue.Count is 0)
             {
                 return false;
             }

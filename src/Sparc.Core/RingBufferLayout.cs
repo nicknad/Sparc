@@ -111,7 +111,7 @@ public static class RingBufferLayout
         checked(HeaderSize + 1L * capacity * slotSize);
 
     /// <summary>True when <paramref name="value"/> is a positive power of two.</summary>
-    public static bool IsPowerOfTwo(int value) => value > 0 && (value & (value - 1)) == 0;
+    public static bool IsPowerOfTwo(int value) => value > 0 && (value & (value - 1)) is 0;
 
     /// <summary>Validates a capacity/slot-size pair, throwing <see cref="ArgumentOutOfRangeException"/> otherwise.</summary>
     public static void ValidateGeometry(int capacity, int slotSize)

@@ -84,7 +84,7 @@ internal struct ConsumerRole : ISessionRunRole
     public SessionRunStep Step(CancellationToken cancellationToken)
     {
         int result = ProcessOne();
-        if (result == 1)
+        if (result is 1)
         {
             _stall.Reset();
             return SessionRunStep.Progressed;
@@ -132,7 +132,7 @@ internal struct ConsumerRole : ISessionRunRole
             Requested = _options.Count,
             Timeout = _options.IdleTimeout,
             PeerState = _observedPeer,
-            Detail = terminal.Terminal == SessionTerminalEvent.VerificationFailed ? _failure : null,
+            Detail = terminal.Terminal is SessionTerminalEvent.VerificationFailed ? _failure : null,
         };
 
     /// <summary>
@@ -161,7 +161,7 @@ internal struct ConsumerRole : ISessionRunRole
                 // Consume the invalid message (TryPeek does not advance head) so the
                 // session stops instead of re-reading it.
                 _buffer.AdvanceRead();
-                if (_options.WaitMode == SessionWaitMode.Notification)
+                if (_options.WaitMode is SessionWaitMode.Notification)
                 {
                     Interlocked.MemoryBarrier();
                     SessionRuntime.SignalIfPeerWaiting(
@@ -189,7 +189,7 @@ internal struct ConsumerRole : ISessionRunRole
         // Full fence between our release store (head) and the peer's
         // waiting-flag load: see ProducerSession for the missed-wakeup race.
         // Spin modes never set the flag, so they skip the fence entirely.
-        if (_options.WaitMode == SessionWaitMode.Notification)
+        if (_options.WaitMode is SessionWaitMode.Notification)
         {
             Interlocked.MemoryBarrier();
             SessionRuntime.SignalIfPeerWaiting(
@@ -251,7 +251,7 @@ internal struct ConsumerRole : ISessionRunRole
         while (true)
         {
             int result = ProcessOne();
-            if (result == 0)
+            if (result is 0)
             {
                 // Drain clean: the table turns a met count into Completed and a
                 // shortfall into PeerStopped.

@@ -184,7 +184,7 @@ public class ChannelTests
                 await foreach (int value in channel.Reader.ReadAllAsync(TestContext.Current.CancellationToken)
                     .ConfigureAwait(false))
                 {
-                    if (Interlocked.Increment(ref deliveries[value]) != 1)
+                    if (Interlocked.Increment(ref deliveries[value]) is not 1)
                     {
                         Interlocked.Increment(ref duplicates);
                     }
@@ -202,7 +202,7 @@ public class ChannelTests
                     {
                         if (channel.Reader.TryRead(out int value))
                         {
-                            if (Interlocked.Increment(ref deliveries[value]) != 1)
+                            if (Interlocked.Increment(ref deliveries[value]) is not 1)
                             {
                                 Interlocked.Increment(ref duplicates);
                             }
@@ -234,7 +234,7 @@ public class ChannelTests
         await asyncConsumer;
 
         Assert.Equal(0, duplicates);
-        Assert.Equal(Messages, deliveries.Count(static count => count == 1));
+        Assert.Equal(Messages, deliveries.Count(static count => count is 1));
     }
 
     [Fact]
@@ -550,7 +550,7 @@ public class ChannelTests
 
         public long TailSequence => 0;
 
-        public bool IsEmpty => _messages.Count == 0;
+        public bool IsEmpty => _messages.Count is 0;
 
         public int Count => _messages.Count;
 
@@ -658,7 +658,7 @@ public class ChannelTests
 
         public int Encode(Order item, Span<byte> destination)
         {
-            if (item.Id == 1)
+            if (item.Id is 1)
             {
                 throw new InvalidOperationException("codec failure");
             }

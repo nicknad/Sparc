@@ -151,7 +151,7 @@ public static class RingBufferAdvisor
     }
 
     private static string? AlignmentWarning(int slotSize) =>
-        slotSize % RingBufferLayout.CacheLineSize != 0
+        slotSize % RingBufferLayout.CacheLineSize is not 0
             ? string.Create(CultureInfo.InvariantCulture, $"Slot size {slotSize} is not a multiple of {RingBufferLayout.CacheLineSize}: adjacent slots share a cache line (see C5).")
             : null;
 }

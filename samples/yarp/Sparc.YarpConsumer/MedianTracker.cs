@@ -48,12 +48,12 @@ internal sealed class MedianTracker(int maxSamples)
             sorted.Length,
             Percentile(sorted, 0.50),
             Percentile(sorted, 0.95),
-            sorted.Length == 0 ? 0 : sorted[^1]);
+            sorted.Length is 0 ? 0 : sorted[^1]);
     }
 
     private static double Percentile(double[] sorted, double percentile)
     {
-        if (sorted.Length == 0)
+        if (sorted.Length is 0)
         {
             return 0;
         }
