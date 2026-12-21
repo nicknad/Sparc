@@ -60,7 +60,7 @@ public class RingBufferAdvisorTests
     public void AdviseRejectsPayloadThatDoesNotFit()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => RingBufferAdvisor.Advise(1000, capacity: 1024, slotSizeOverride: 100));
+            static () => RingBufferAdvisor.Advise(1000, capacity: 1024, slotSizeOverride: 100));
     }
 
     [Fact]
@@ -74,13 +74,13 @@ public class RingBufferAdvisorTests
     {
         Assert.Contains(
             RingBufferAdvisor.GetWarnings(1024, 100),
-            warning => warning.Contains("cache line", StringComparison.Ordinal));
+            static warning => warning.Contains("cache line", StringComparison.Ordinal));
         Assert.Contains(
             RingBufferAdvisor.GetWarnings(1000, 256),
-            warning => warning.Contains("power of two", StringComparison.Ordinal));
+            static warning => warning.Contains("power of two", StringComparison.Ordinal));
         Assert.Contains(
             RingBufferAdvisor.GetWarnings(1024, 8),
-            warning => warning.Contains("header", StringComparison.Ordinal));
+            static warning => warning.Contains("header", StringComparison.Ordinal));
     }
 
     [Fact]

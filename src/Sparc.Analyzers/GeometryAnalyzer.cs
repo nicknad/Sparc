@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -42,7 +43,11 @@ public sealed class GeometryAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeInvocation(OperationAnalysisContext context)
     {
-        var invocation = (IInvocationOperation)context.Operation;
+        if (context.Operation is not IInvocationOperation invocation)
+        {
+            return;
+        }
+
         string? typeName = invocation.TargetMethod.ContainingType?.ToDisplayString();
         if (!string.Equals(typeName, "Sparc.Core.SparcRing", StringComparison.Ordinal))
         {
@@ -63,7 +68,11 @@ public sealed class GeometryAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeObjectCreation(OperationAnalysisContext context)
     {
-        var creation = (IObjectCreationOperation)context.Operation;
+        if (context.Operation is not IObjectCreationOperation creation)
+        {
+            return;
+        }
+
         if (!string.Equals(creation.Type?.ToDisplayString(), "Sparc.Core.SpscRingBuffer", StringComparison.Ordinal))
         {
             return;
@@ -104,7 +113,7 @@ public sealed class GeometryAnalyzer : DiagnosticAnalyzer
         {
             context.ReportDiagnostic(Diagnostic.Create(
                 Rule, context.Operation.Syntax.GetLocation(),
-                $"Capacity {value} is not a positive power of two; slot indexing requires one."));
+                $"Capacity {value.ToString(CultureInfo.InvariantCulture)} is not a positive power of two; slot indexing requires one."));
         }
     }
 
@@ -119,7 +128,7 @@ public sealed class GeometryAnalyzer : DiagnosticAnalyzer
         {
             context.ReportDiagnostic(Diagnostic.Create(
                 Rule, context.Operation.Syntax.GetLocation(),
-                $"Slot size {value} must exceed the 8-byte message header."));
+                $"Slot size {value.ToString(CultureInfo.InvariantCulture)} must exceed the 8-byte message header."));
         }
     }
 }

@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Globalization;
 using System.Text.Json;
 using Sparc.Core;
 
@@ -53,7 +54,7 @@ public sealed class JsonCodec<T> : ISparcCodec<T>
             catch (EncodeOverflowException exception)
             {
                 throw new InvalidOperationException(
-                    $"Encoded message exceeds the codec maximum of {MaxSize} bytes.", exception);
+                    string.Create(CultureInfo.InvariantCulture, $"Encoded message exceeds the codec maximum of {MaxSize} bytes."), exception);
             }
 
             output.WrittenSpan.CopyTo(destination);

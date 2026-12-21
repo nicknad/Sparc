@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.IO.MemoryMappedFiles;
 using Sparc;
 
@@ -78,7 +79,7 @@ public sealed class WindowsNamedMemoryMappedRegionFactory : IIpcMemoryRegionFact
                     if (options.TimeProvider.GetElapsedTime(startTimestamp) >= options.OpenTimeout)
                     {
                         throw new IpcTimeoutException(
-                            $"Region '{name}' did not exist within {options.OpenTimeout.TotalMilliseconds:F0} ms.");
+                            string.Create(CultureInfo.InvariantCulture, $"Region '{name}' did not exist within {options.OpenTimeout.TotalMilliseconds:F0} ms."));
                     }
 
                     continue;
@@ -180,7 +181,7 @@ public sealed class WindowsNamedMemoryMappedRegionFactory : IIpcMemoryRegionFact
                 if (options.TimeProvider.GetElapsedTime(startTimestamp) >= options.OpenTimeout)
                 {
                     throw new IpcTimeoutException(
-                        $"Region '{name}' did not exist within {options.OpenTimeout.TotalMilliseconds:F0} ms.");
+                        string.Create(CultureInfo.InvariantCulture, $"Region '{name}' did not exist within {options.OpenTimeout.TotalMilliseconds:F0} ms."));
                 }
 
                 // Back off so a 10-second wait does not construct thousands of

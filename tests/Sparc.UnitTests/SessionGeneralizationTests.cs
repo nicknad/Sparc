@@ -58,7 +58,7 @@ public class SessionGeneralizationTests
             Count = 3,
             PayloadSize = 32,
             IncludeSessionHeader = false,
-            PayloadWriter = (index, payload) => payload.Fill((byte)(index + 1)),
+            PayloadWriter = static (index, payload) => payload.Fill(byte.CreateTruncating(index + 1)),
         }).Run(TestContext.Current.CancellationToken);
 
         Assert.Equal(SessionStopReason.Completed, result.Reason);
@@ -70,7 +70,7 @@ public class SessionGeneralizationTests
             using (lease)
             {
                 Assert.Equal(32, lease.Length);
-                Assert.True(lease.Payload.IndexOfAnyExcept((byte)expected) < 0);
+                Assert.True(lease.Payload.IndexOfAnyExcept(byte.CreateTruncating(expected)) < 0);
             }
 
             expected++;
@@ -94,7 +94,7 @@ public class SessionGeneralizationTests
             Count = 100,
             PayloadSize = 32,
             IncludeSessionHeader = false,
-            PayloadWriter = (_, payload) => payload.Fill(0x42),
+            PayloadWriter = static (_, payload) => payload.Fill(0x42),
             FullTimeout = TimeSpan.FromSeconds(10),
         });
         ConsumerSession consumer = new(consumerBuffer, new ConsumerSessionOptions

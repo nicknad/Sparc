@@ -78,7 +78,7 @@ public sealed class NamedSessionSignal : ISessionSignal
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         long deadline = timeout == Timeout.InfiniteTimeSpan
             ? long.MaxValue
-            : Environment.TickCount64 + (long)timeout.TotalMilliseconds;
+            : Environment.TickCount64 + long.CreateTruncating(timeout.TotalMilliseconds);
 
         while (true)
         {
@@ -93,7 +93,7 @@ public sealed class NamedSessionSignal : ISessionSignal
                 return false;
             }
 
-            int slice = (int)Math.Min(remaining, CancellationPollMilliseconds);
+            int slice = int.CreateTruncating(Math.Min(remaining, CancellationPollMilliseconds));
             if (_semaphore is not null)
             {
                 if (_semaphore.WaitOne(slice))

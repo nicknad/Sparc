@@ -1,3 +1,4 @@
+using System.Globalization;
 using Sparc.Core;
 using Sparc.InMemory;
 using Sparc.Serialization;
@@ -24,7 +25,7 @@ if (!OrdersEqual(small, readSmall))
     return 1;
 }
 
-Console.WriteLine($"small order: {smallBytes} bytes in one chunk");
+Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"small order: {smallBytes} bytes in one chunk"));
 
 // 2. A large order does not fit the ring, so the producer streams it while the
 //    consumer reads; message size is bounded by consumer liveness, not by the
@@ -32,7 +33,7 @@ Console.WriteLine($"small order: {smallBytes} bytes in one chunk");
 Order large = new(
     2,
     "bob",
-    Enumerable.Range(0, 20_000).Select(i => new OrderItem($"sku-{i:D5}", i % 100, 100 + i)).ToArray(),
+    Enumerable.Range(0, 20_000).Select(static i => new OrderItem(string.Create(CultureInfo.InvariantCulture, $"sku-{i:D5}"), i % 100, 100 + i)).ToArray(),
     new string('x', 1_000_000));
 Task<long> producer = Task.Run(() => codec.Write(writer, large));
 Order readLarge = codec.Read(reader, scratch);
@@ -44,8 +45,8 @@ if (!OrdersEqual(large, readLarge))
 }
 
 Console.WriteLine(
-    $"large order: {largeBytes:N0} bytes streamed through the {Capacity * SlotSize:N0}-byte ring " +
-    $"({large.Items.Count:N0} items, {large.Notes.Length:N0} notes chars)");
+    string.Create(CultureInfo.InvariantCulture, $"large order: {largeBytes:N0} bytes streamed through the {Capacity * SlotSize:N0}-byte ring ") +
+    string.Create(CultureInfo.InvariantCulture, $"({large.Items.Count:N0} items, {large.Notes.Length:N0} notes chars)"));
 
 // 3. A serializer that fails halfway aborts the message: the consumer reports
 //    corruption instead of decoding a truncated value.

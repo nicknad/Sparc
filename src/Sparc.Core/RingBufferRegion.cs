@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Sparc;
 
@@ -203,7 +204,7 @@ internal sealed class RingBufferRegion : IDisposable
         ThrowIfDisposed();
         unsafe
         {
-            return (RingBufferEndpointState)Volatile.Read(ref Unsafe.AsRef<int>(_region.Pointer + StateOffset(role)));
+            return Unsafe.BitCast<int, RingBufferEndpointState>(Volatile.Read(ref Unsafe.AsRef<int>(_region.Pointer + StateOffset(role))));
         }
     }
 
@@ -213,7 +214,7 @@ internal sealed class RingBufferRegion : IDisposable
         ThrowIfDisposed();
         unsafe
         {
-            Volatile.Write(ref Unsafe.AsRef<int>(_region.Pointer + StateOffset(role)), (int)state);
+            Volatile.Write(ref Unsafe.AsRef<int>(_region.Pointer + StateOffset(role)), Unsafe.BitCast<RingBufferEndpointState, int>(state));
         }
     }
 
@@ -247,8 +248,10 @@ internal sealed class RingBufferRegion : IDisposable
         ThrowIfDisposed();
         unsafe
         {
-            return (RingBufferEndpointState)Interlocked.CompareExchange(
-                ref Unsafe.AsRef<int>(_region.Pointer + StateOffset(role)), (int)desired, (int)expected);
+            return Unsafe.BitCast<int, RingBufferEndpointState>(Interlocked.CompareExchange(
+                ref Unsafe.AsRef<int>(_region.Pointer + StateOffset(role)),
+                Unsafe.BitCast<RingBufferEndpointState, int>(desired),
+                Unsafe.BitCast<RingBufferEndpointState, int>(expected)));
         }
     }
 
@@ -305,7 +308,7 @@ internal sealed class RingBufferRegion : IDisposable
         if (_region.Size < RingBufferLayout.HeaderSize)
         {
             throw new RingBufferCorruptedException(
-                $"Region '{Name}' is only {_region.Size} bytes; too small to hold a ring buffer header.");
+                string.Create(CultureInfo.InvariantCulture, $"Region '{Name}' is only {_region.Size} bytes; too small to hold a ring buffer header."));
         }
 
         long startTimestamp = timeProvider.GetTimestamp();
@@ -321,7 +324,7 @@ internal sealed class RingBufferRegion : IDisposable
             {
                 throw new RingBufferCorruptedException(
                     $"Region '{Name}' exists but was not initialized within " +
-                    $"{openTimeout.TotalMilliseconds:F0} ms (bad magic 0x{magic:X16}). " +
+                    string.Create(CultureInfo.InvariantCulture, $"{openTimeout.TotalMilliseconds:F0} ms (bad magic 0x{magic:X16}). ") +
                     "The creating process probably crashed during startup, or the region is stale. " +
                     "Re-run with stale-region recreation enabled to reclaim it.");
             }
@@ -341,8 +344,8 @@ internal sealed class RingBufferRegion : IDisposable
         if (_region.Size < RingBufferLayout.RequiredSize(header.Capacity, header.SlotSize))
         {
             throw new RingBufferCorruptedException(
-                $"Region '{Name}' maps {_region.Size} bytes but its header declares " +
-                $"{RingBufferLayout.RequiredSize(header.Capacity, header.SlotSize)} bytes.");
+                string.Create(CultureInfo.InvariantCulture, $"Region '{Name}' maps {_region.Size} bytes but its header declares ") +
+                string.Create(CultureInfo.InvariantCulture, $"{RingBufferLayout.RequiredSize(header.Capacity, header.SlotSize)} bytes."));
         }
 
         // Postcondition: the mapping covers the declared geometry.

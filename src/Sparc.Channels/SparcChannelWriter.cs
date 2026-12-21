@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Sparc.Core;
 
 namespace Sparc.Channels;
@@ -34,7 +35,7 @@ public sealed class SparcChannelWriter<T> : IDisposable
         if (endpoint.MaxPayloadSize < codec.MaxSize)
         {
             throw new ArgumentException(
-                $"Slot payload of {endpoint.MaxPayloadSize} bytes cannot hold the codec maximum of {codec.MaxSize} bytes.",
+                string.Create(CultureInfo.InvariantCulture, $"Slot payload of {endpoint.MaxPayloadSize} bytes cannot hold the codec maximum of {codec.MaxSize} bytes."),
                 nameof(codec));
         }
 
@@ -211,7 +212,7 @@ public sealed class SparcChannelWriter<T> : IDisposable
     }
 
     private RingBufferTimeoutException FullTimeoutError(TimeSpan fullTimeout) =>
-        new($"Channel '{Name}' stayed full for {fullTimeout.TotalSeconds:F1}s " +
+        new(string.Create(CultureInfo.InvariantCulture, $"Channel '{Name}' stayed full for {fullTimeout.TotalSeconds:F1}s ") +
             $"(consumer state={_endpoint.ConsumerState}); the message was not published " +
             "because the peer is not consuming messages.");
 

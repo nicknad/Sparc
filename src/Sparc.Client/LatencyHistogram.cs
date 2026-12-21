@@ -36,7 +36,7 @@ public sealed class LatencyHistogram
 
     public long MaxTicks => _max;
 
-    public double MeanTicks => _total == 0 ? 0 : (double)_sum / _total;
+    public double MeanTicks => _total == 0 ? 0 : Convert.ToDouble(_sum) / _total;
 
     public void Reset()
     {
@@ -76,7 +76,7 @@ public sealed class LatencyHistogram
             return 0;
         }
 
-        long target = (long)Math.Ceiling(percentile * _total);
+        long target = long.CreateTruncating(Math.Ceiling(percentile * _total));
         long cumulative = 0;
         for (int i = 0; i < _buckets.Length; i++)
         {
@@ -137,7 +137,7 @@ public sealed class LatencyHistogram
         }
 
         Debug.Assert(upper >= lower);
-        double midpoint = (lower + (double)upper) / 2.0;
+        double midpoint = (lower + Convert.ToDouble(upper)) / 2.0;
         // Clamp so single-value histograms report exactly and no percentile can
         // escape the observed [min, max] range.
         if (midpoint < _min)
@@ -185,11 +185,11 @@ public sealed class LatencyHistogram
             return 0;
         }
 
-        int magnitude = Math.Min(BitOperations.Log2((ulong)ticks), MagnitudeCount - 2);
+        int magnitude = Math.Min(BitOperations.Log2(ulong.CreateTruncating(ticks)), MagnitudeCount - 2);
         long power = 1L << magnitude;
         int sub = magnitude >= 4
-            ? (int)((ticks - power) >> (magnitude - 4))
-            : (int)((ticks - power) * SubBucketCount / power);
+            ? int.CreateTruncating((ticks - power) >> (magnitude - 4))
+            : int.CreateTruncating((ticks - power) * SubBucketCount / power);
         if (sub >= SubBucketCount)
         {
             sub = SubBucketCount - 1;

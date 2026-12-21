@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.MemoryMappedFiles;
 using Sparc;
 
@@ -205,7 +206,7 @@ public sealed class UnixFileMemoryMappedRegionFactory : IIpcMemoryRegionFactory
             if (options.TimeProvider.GetElapsedTime(startTimestamp) >= options.OpenTimeout)
             {
                 throw new IpcTimeoutException(
-                    $"Region '{name}' did not exist within {options.OpenTimeout.TotalMilliseconds:F0} ms.");
+                    string.Create(CultureInfo.InvariantCulture, $"Region '{name}' did not exist within {options.OpenTimeout.TotalMilliseconds:F0} ms."));
             }
 
             Thread.Sleep(2);

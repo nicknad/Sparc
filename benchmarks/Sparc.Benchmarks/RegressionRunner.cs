@@ -68,29 +68,29 @@ internal static class RegressionRunner
         // by scheduling noise.
         (string Name, int Size, int Messages, Func<IScenarioPump> Create)[] scenarios =
         [
-            ("array-copy-64", 64, 2_000_000, () => new SpscArrayPump(64)),
-            ("array-lease-64", 64, 2_000_000, () => new SpscLeasePump(64)),
-            ("channel-8", 8, 2_000_000, () => new SpscChannelPump(8)),
-            ("session-64", 64, 2_000_000, () => new SessionPump(64)),
-            ("shared-copy-64", 64, 2_000_000, () => new SpscSharedMemoryPump(64)),
-            ("shared-lease-64", 64, 2_000_000, () => SpscSharedMemoryPump.CreateLease(64)),
-            ("shared-secured-copy-64", 64, 2_000_000, () => SpscSharedMemoryPump.CreateSecured(64)),
-            ("shared-secured-lease-64", 64, 2_000_000, () => SpscSharedMemoryPump.CreateSecuredLease(64)),
-            ("shared-copy-4k", 4096, 500_000, () => new SpscSharedMemoryPump(4096)),
-            ("shared-lease-4k", 4096, 500_000, () => SpscSharedMemoryPump.CreateLease(4096)),
-            ("shared-copy-16k", 16384, 150_000, () => new SpscSharedMemoryPump(16384)),
-            ("shared-lease-16k", 16384, 150_000, () => SpscSharedMemoryPump.CreateLease(16384)),
+            ("array-copy-64", 64, 2_000_000, static () => new SpscArrayPump(64)),
+            ("array-lease-64", 64, 2_000_000, static () => new SpscLeasePump(64)),
+            ("channel-8", 8, 2_000_000, static () => new SpscChannelPump(8)),
+            ("session-64", 64, 2_000_000, static () => new SessionPump(64)),
+            ("shared-copy-64", 64, 2_000_000, static () => new SpscSharedMemoryPump(64)),
+            ("shared-lease-64", 64, 2_000_000, static () => SpscSharedMemoryPump.CreateLease(64)),
+            ("shared-secured-copy-64", 64, 2_000_000, static () => SpscSharedMemoryPump.CreateSecured(64)),
+            ("shared-secured-lease-64", 64, 2_000_000, static () => SpscSharedMemoryPump.CreateSecuredLease(64)),
+            ("shared-copy-4k", 4096, 500_000, static () => new SpscSharedMemoryPump(4096)),
+            ("shared-lease-4k", 4096, 500_000, static () => SpscSharedMemoryPump.CreateLease(4096)),
+            ("shared-copy-16k", 16384, 150_000, static () => new SpscSharedMemoryPump(16384)),
+            ("shared-lease-16k", 16384, 150_000, static () => SpscSharedMemoryPump.CreateLease(16384)),
         ];
 
         Console.WriteLine(
             $"regression run: {scenarios.Length} scenarios, runs={MeasuredRuns} (best of), " +
-            $"machine=\"{RuntimeInformation.OSDescription}\", cores={Environment.ProcessorCount}");
+            string.Create(CultureInfo.InvariantCulture, $"machine=\"{RuntimeInformation.OSDescription}\", cores={Environment.ProcessorCount}"));
         Console.WriteLine();
 
         // All pumps live for the whole run and rounds interleave the scenarios,
         // so CPU/VM drift affects every scenario the same way instead of
         // biasing whichever one happens to run during a busy period.
-        IScenarioPump[] pumps = scenarios.Select(s => s.Create()).ToArray();
+        IScenarioPump[] pumps = scenarios.Select(static s => s.Create()).ToArray();
         try
         {
             for (int i = 0; i < pumps.Length; i++)
@@ -122,7 +122,7 @@ internal static class RegressionRunner
                 results[scenarios[i].Name] = new ScenarioResult(
                     MessagesPerSecond: scenarios[i].Messages / best,
                     NanosecondsPerMessage: best / scenarios[i].Messages * 1_000_000_000.0,
-                    MebibytesPerSecond: scenarios[i].Messages * (double)scenarios[i].Size / best / (1024 * 1024));
+                    MebibytesPerSecond: scenarios[i].Messages * Convert.ToDouble(scenarios[i].Size) / best / (1024 * 1024));
             }
 
             return SaveOrCompare(save, tolerance, baselinePath, results);
@@ -146,7 +146,7 @@ internal static class RegressionRunner
         {
             Baseline baseline = new()
             {
-                Machine = $"{RuntimeInformation.OSDescription} / {Environment.ProcessorCount} cores",
+                Machine = string.Create(CultureInfo.InvariantCulture, $"{RuntimeInformation.OSDescription} / {Environment.ProcessorCount} cores"),
                 CapturedUtc = DateTimeOffset.UtcNow,
                 Scenarios = results,
             };
@@ -217,12 +217,12 @@ internal static class RegressionRunner
             }
 
             Console.WriteLine(
-                $"{name,-18} {result.MessagesPerSecond,13:N0} {result.NanosecondsPerMessage,9:F0} " +
-                $"{result.MebibytesPerSecond,10:F1} {ratio,7}  {verdict}");
+                string.Create(CultureInfo.InvariantCulture, $"{name,-18} {result.MessagesPerSecond,13:N0} {result.NanosecondsPerMessage,9:F0} ") +
+                string.Create(CultureInfo.InvariantCulture, $"{result.MebibytesPerSecond,10:F1} {ratio,7}  {verdict}"));
         }
 
         Console.WriteLine();
-        Console.WriteLine($"throughput must stay >= {tolerance:P0} of the baseline for a pass.");
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"throughput must stay >= {tolerance:P0} of the baseline for a pass."));
         Console.WriteLine(
             "note: on a shared/virtualized host, scheduling stalls can swing individual scenarios " +
             "by 2-5x; treat borderline ratios as noise and re-capture with --save-baseline on a quiet machine. " +
@@ -232,7 +232,7 @@ internal static class RegressionRunner
         {
             Console.WriteLine(failures == 0
                 ? "PASS"
-                : $"FAIL: {failures} scenario(s) below tolerance");
+                : string.Create(CultureInfo.InvariantCulture, $"FAIL: {failures} scenario(s) below tolerance"));
         }
 
         return failures;

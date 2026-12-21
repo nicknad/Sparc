@@ -58,7 +58,8 @@ public sealed class TcpLoopbackPump : TwoThreadPump
     {
         _listener = new TcpListener(IPAddress.Loopback, 0);
         _listener.Start();
-        IPEndPoint endpoint = (IPEndPoint)_listener.LocalEndpoint;
+        IPEndPoint endpoint = _listener.LocalEndpoint as IPEndPoint
+            ?? throw new InvalidCastException("TCP listener endpoint was not an IPEndpoint.");
 
         _client = new TcpClient { NoDelay = true };
         Task<TcpClient> accept = Task.Run(_listener.AcceptTcpClient);

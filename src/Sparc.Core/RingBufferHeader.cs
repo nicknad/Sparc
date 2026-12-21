@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace Sparc.Core;
@@ -50,8 +52,8 @@ internal struct RingBufferHeader
             HeaderSize = BinaryPrimitives.ReadInt32LittleEndian(source[RingBufferLayout.HeaderSizeOffset..]),
             MaxPayloadSize = BinaryPrimitives.ReadInt32LittleEndian(source[RingBufferLayout.MaxPayloadSizeOffset..]),
             Flags = BinaryPrimitives.ReadInt32LittleEndian(source[RingBufferLayout.FlagsOffset..]),
-            ProducerState = (RingBufferEndpointState)BinaryPrimitives.ReadInt32LittleEndian(source[RingBufferLayout.ProducerStateOffset..]),
-            ConsumerState = (RingBufferEndpointState)BinaryPrimitives.ReadInt32LittleEndian(source[RingBufferLayout.ConsumerStateOffset..]),
+            ProducerState = Unsafe.BitCast<int, RingBufferEndpointState>(BinaryPrimitives.ReadInt32LittleEndian(source[RingBufferLayout.ProducerStateOffset..])),
+            ConsumerState = Unsafe.BitCast<int, RingBufferEndpointState>(BinaryPrimitives.ReadInt32LittleEndian(source[RingBufferLayout.ConsumerStateOffset..])),
             Head = BinaryPrimitives.ReadInt64LittleEndian(source[RingBufferLayout.HeadOffset..]),
             Tail = BinaryPrimitives.ReadInt64LittleEndian(source[RingBufferLayout.TailOffset..]),
         };
@@ -81,8 +83,8 @@ internal struct RingBufferHeader
         BinaryPrimitives.WriteInt32LittleEndian(destination[RingBufferLayout.HeaderSizeOffset..], HeaderSize);
         BinaryPrimitives.WriteInt32LittleEndian(destination[RingBufferLayout.MaxPayloadSizeOffset..], MaxPayloadSize);
         BinaryPrimitives.WriteInt32LittleEndian(destination[RingBufferLayout.FlagsOffset..], Flags);
-        BinaryPrimitives.WriteInt32LittleEndian(destination[RingBufferLayout.ProducerStateOffset..], (int)ProducerState);
-        BinaryPrimitives.WriteInt32LittleEndian(destination[RingBufferLayout.ConsumerStateOffset..], (int)ConsumerState);
+        BinaryPrimitives.WriteInt32LittleEndian(destination[RingBufferLayout.ProducerStateOffset..], Unsafe.BitCast<RingBufferEndpointState, int>(ProducerState));
+        BinaryPrimitives.WriteInt32LittleEndian(destination[RingBufferLayout.ConsumerStateOffset..], Unsafe.BitCast<RingBufferEndpointState, int>(ConsumerState));
         BinaryPrimitives.WriteInt64LittleEndian(destination[RingBufferLayout.HeadOffset..], Head);
         BinaryPrimitives.WriteInt64LittleEndian(destination[RingBufferLayout.TailOffset..], Tail);
     }
@@ -123,13 +125,13 @@ internal struct RingBufferHeader
         if (Version != RingBufferLayout.Version)
         {
             throw new RingBufferVersionMismatchException(
-                $"Region '{regionName}' uses layout version {Version}, this build supports version {RingBufferLayout.Version}.");
+                string.Create(CultureInfo.InvariantCulture, $"Region '{regionName}' uses layout version {Version}, this build supports version {RingBufferLayout.Version}."));
         }
 
         if (HeaderSize != RingBufferLayout.HeaderSize)
         {
             throw new RingBufferCorruptedException(
-                $"Region '{regionName}' declares header size {HeaderSize}, expected {RingBufferLayout.HeaderSize}.");
+                string.Create(CultureInfo.InvariantCulture, $"Region '{regionName}' declares header size {HeaderSize}, expected {RingBufferLayout.HeaderSize}."));
         }
 
         if (!RingBufferLayout.IsPowerOfTwo(Capacity)
@@ -137,7 +139,7 @@ internal struct RingBufferHeader
             || RingBufferLayout.MaxPayloadSizeFor(SlotSize) != MaxPayloadSize)
         {
             throw new RingBufferCorruptedException(
-                $"Region '{regionName}' contains inconsistent geometry (capacity={Capacity}, slotSize={SlotSize}, maxPayload={MaxPayloadSize}).");
+                string.Create(CultureInfo.InvariantCulture, $"Region '{regionName}' contains inconsistent geometry (capacity={Capacity}, slotSize={SlotSize}, maxPayload={MaxPayloadSize})."));
         }
     }
 
@@ -147,8 +149,8 @@ internal struct RingBufferHeader
         if (Capacity != capacity || SlotSize != slotSize)
         {
             throw new RingBufferGeometryMismatchException(
-                $"Region '{regionName}' has capacity={Capacity}, slotSize={SlotSize}; " +
-                $"requested capacity={capacity}, slotSize={slotSize}. " +
+                string.Create(CultureInfo.InvariantCulture, $"Region '{regionName}' has capacity={Capacity}, slotSize={SlotSize}; ") +
+                string.Create(CultureInfo.InvariantCulture, $"requested capacity={capacity}, slotSize={slotSize}. ") +
                 "The geometry is fixed by whichever process created the region.");
         }
     }

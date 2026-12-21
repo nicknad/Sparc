@@ -22,23 +22,23 @@ internal static class BufferExtensions
         int count = 0;
         while (value >= 0x80)
         {
-            span[count++] = (byte)(value | 0x80);
+            span[count++] = byte.CreateTruncating(value | 0x80);
             value >>= 7;
         }
 
-        span[count++] = (byte)value;
+        span[count++] = byte.CreateTruncating(value);
         writer.Advance(count);
     }
 
     public static void WriteInt32<TWriter>(ref TWriter writer, int value)
         where TWriter : struct, IWriteBuffer, allows ref struct =>
-        WriteVarUInt64(ref writer, unchecked((ulong)((value << 1) ^ (value >> 31))));
+        WriteVarUInt64(ref writer, unchecked(ulong.CreateTruncating((value << 1) ^ (value >> 31))));
 
     public static void WriteString<TWriter>(ref TWriter writer, string value)
         where TWriter : struct, IWriteBuffer, allows ref struct
     {
         int byteCount = Encoding.UTF8.GetByteCount(value);
-        WriteVarUInt64(ref writer, (ulong)byteCount);
+        WriteVarUInt64(ref writer, ulong.CreateTruncating(byteCount));
         if (byteCount == 0)
         {
             return;
@@ -78,7 +78,7 @@ internal static class BufferExtensions
 
             byte current = span[0];
             reader.Advance(1);
-            value |= (ulong)(current & 0x7F) << shift;
+            value |= ulong.CreateTruncating(current & 0x7F) << shift;
             if ((current & 0x80) == 0)
             {
                 return value;
@@ -91,12 +91,12 @@ internal static class BufferExtensions
     public static int ReadInt32(ref SparcStreamReadBuffer reader)
     {
         ulong value = ReadVarUInt64(ref reader);
-        return unchecked((int)(value >> 1) ^ -(int)(value & 1));
+        return unchecked(int.CreateTruncating(value >> 1) ^ -int.CreateTruncating(value & 1));
     }
 
     public static string ReadString(ref SparcStreamReadBuffer reader)
     {
-        int length = checked((int)ReadVarUInt64(ref reader));
+        int length = int.CreateChecked(ReadVarUInt64(ref reader));
         if (length == 0)
         {
             return string.Empty;

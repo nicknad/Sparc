@@ -34,7 +34,7 @@ public class SpscArrayConcurrencyTests(ITestOutputHelper output)
             new SpscTransferRing(buffer), new SpscTransferRing(buffer),
             total: 1_000_000, payloadSize: 24, TimeSpan.FromMinutes(2));
 
-        output.WriteLine($"tiny capacity: {result.Consumed:N0} messages in {result.Elapsed.TotalSeconds:F3}s");
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"tiny capacity: {result.Consumed:N0} messages in {result.Elapsed.TotalSeconds:F3}s"));
         Assert.Equal(1_000_000, result.Consumed);
     }
 
@@ -60,8 +60,8 @@ public class SpscArrayConcurrencyTests(ITestOutputHelper output)
         }
 
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        output.WriteLine($"allocated bytes for 1,000,000 write+read pairs: {allocated}");
-        Assert.True(allocated < 4096, $"Expected near-zero allocations, saw {allocated} bytes.");
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"allocated bytes for 1,000,000 write+read pairs: {allocated}"));
+        Assert.True(allocated < 4096, string.Create(CultureInfo.InvariantCulture, $"Expected near-zero allocations, saw {allocated} bytes."));
     }
 }
 

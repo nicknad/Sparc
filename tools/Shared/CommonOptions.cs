@@ -45,13 +45,13 @@ internal sealed class CommonOptions
                 Count = ArgumentReader.ParseLong(reader.RequiredValue(arg, value), arg, min: 0);
                 return true;
             case "--capacity":
-                Capacity = (int)ArgumentReader.ParseLong(reader.RequiredValue(arg, value), arg, min: 1, max: int.MaxValue);
+                Capacity = int.CreateTruncating(ArgumentReader.ParseLong(reader.RequiredValue(arg, value), arg, min: 1, max: int.MaxValue));
                 return true;
             case "--slot-size":
-                SlotSize = (int)ArgumentReader.ParseLong(reader.RequiredValue(arg, value), arg, min: 1, max: int.MaxValue);
+                SlotSize = int.CreateTruncating(ArgumentReader.ParseLong(reader.RequiredValue(arg, value), arg, min: 1, max: int.MaxValue));
                 return true;
             case "--type":
-                Type = (int)ArgumentReader.ParseLong(reader.RequiredValue(arg, value), arg, min: int.MinValue, max: int.MaxValue);
+                Type = int.CreateTruncating(ArgumentReader.ParseLong(reader.RequiredValue(arg, value), arg, min: int.MinValue, max: int.MaxValue));
                 return true;
             case "--open-timeout":
                 OpenTimeout = TimeSpan.FromMilliseconds(ArgumentReader.ParseLong(reader.RequiredValue(arg, value), arg, min: 1));

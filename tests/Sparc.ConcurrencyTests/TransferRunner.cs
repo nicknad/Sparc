@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Globalization;
 using Sparc.Core;
 
 namespace Sparc.ConcurrencyTests;
@@ -88,32 +89,32 @@ internal static class TransferRunner
                     if (bytesRead != payloadSize)
                     {
                         throw new InvalidOperationException(
-                            $"Message {expected}: expected {payloadSize} bytes, got {bytesRead}.");
+                            string.Create(CultureInfo.InvariantCulture, $"Message {expected}: expected {payloadSize} bytes, got {bytesRead}."));
                     }
 
                     long sequence = BinaryPrimitives.ReadInt64LittleEndian(destination);
                     if (sequence != expected)
                     {
                         throw new InvalidOperationException(
-                            $"Message order violation: expected {expected}, got {sequence}.");
+                            string.Create(CultureInfo.InvariantCulture, $"Message order violation: expected {expected}, got {sequence}."));
                     }
 
                     long checksum = BinaryPrimitives.ReadInt64LittleEndian(destination.AsSpan(8));
                     if (checksum != (sequence ^ 0x5A5A5A5A5A5A5A5A))
                     {
-                        throw new InvalidOperationException($"Message {sequence}: checksum mismatch.");
+                        throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"Message {sequence}: checksum mismatch."));
                     }
 
                     if (type != 1)
                     {
-                        throw new InvalidOperationException($"Message {sequence}: type {type}, expected 1.");
+                        throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"Message {sequence}: type {type}, expected 1."));
                     }
 
                     for (int i = 16; i < bytesRead; i++)
                     {
                         if (destination[i] != 0x5A)
                         {
-                            throw new InvalidOperationException($"Message {sequence}: payload byte {i} corrupted.");
+                            throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"Message {sequence}: payload byte {i} corrupted."));
                         }
                     }
 
@@ -150,7 +151,7 @@ internal static class TransferRunner
         if (!producerJoined || !consumerJoined)
         {
             throw new Xunit.Sdk.XunitException(
-                $"Timed out after {timeout.TotalSeconds:F0}s: produced={produced}, consumed={consumed}.");
+                string.Create(CultureInfo.InvariantCulture, $"Timed out after {timeout.TotalSeconds:F0}s: produced={produced}, consumed={consumed}."));
         }
 
         stopwatch.Stop();

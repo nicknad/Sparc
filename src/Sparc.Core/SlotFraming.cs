@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Globalization;
 
 namespace Sparc.Core;
 
@@ -33,11 +34,11 @@ internal static class SlotFraming
         Debug.Assert(slot.Length >= RingBufferLayout.MessageHeaderSize);
 
         int length = BinaryPrimitives.ReadInt32LittleEndian(slot);
-        if ((uint)length > (uint)(slot.Length - RingBufferLayout.MessageHeaderSize))
+        if (uint.CreateTruncating(length) > uint.CreateTruncating(slot.Length - RingBufferLayout.MessageHeaderSize))
         {
             throw new RingBufferCorruptedException(
-                $"Slot declares a payload of {length} bytes but only " +
-                $"{slot.Length - RingBufferLayout.MessageHeaderSize} are available.");
+                string.Create(CultureInfo.InvariantCulture, $"Slot declares a payload of {length} bytes but only ") +
+                string.Create(CultureInfo.InvariantCulture, $"{slot.Length - RingBufferLayout.MessageHeaderSize} are available."));
         }
 
         type = BinaryPrimitives.ReadInt32LittleEndian(slot[TypeOffset..]);

@@ -7,24 +7,24 @@ public class LayoutFuzzTests
 {
     private static readonly Gen<(int Capacity, int SlotSize)> ValidGeometry =
         Gen.Select(
-            Gen.Int[0, 20].Select(exponent => 1 << exponent),
+            Gen.Int[0, 20].Select(static exponent => 1 << exponent),
             Gen.Int[RingBufferLayout.MessageHeaderSize + 1, 4096]);
 
     private static readonly Gen<(int Capacity, int SlotSize)> InvalidCapacity =
         Gen.Select(
-            Gen.Int[1, 20].Select(exponent => (1 << exponent) + 1),
+            Gen.Int[1, 20].Select(static exponent => (1 << exponent) + 1),
             Gen.Int[RingBufferLayout.MessageHeaderSize + 1, 4096]);
 
     private static readonly Gen<(int Capacity, int SlotSize)> InvalidSlotSize =
         Gen.Select(
-            Gen.Int[0, 20].Select(exponent => 1 << exponent),
+            Gen.Int[0, 20].Select(static exponent => 1 << exponent),
             Gen.Int[-1_000_000, RingBufferLayout.MessageHeaderSize]);
 
     [Fact]
     public void ValidGeometryIsUsable()
     {
         ValidGeometry.Sample(
-            pair =>
+            static pair =>
             {
                 (int capacity, int slotSize) = pair;
                 RingBufferLayout.ValidateGeometry(capacity, slotSize);
@@ -32,7 +32,7 @@ public class LayoutFuzzTests
                 Assert.True(RingBufferLayout.IsPowerOfTwo(capacity));
                 Assert.True(slotSize > RingBufferLayout.MessageHeaderSize);
                 Assert.Equal(
-                    RingBufferLayout.HeaderSize + (long)capacity * slotSize,
+                    RingBufferLayout.HeaderSize + long.CreateTruncating(capacity) * slotSize,
                     RingBufferLayout.RequiredSize(capacity, slotSize));
             },
             iter: 10_000);
@@ -42,7 +42,7 @@ public class LayoutFuzzTests
     public void NonPowerOfTwoCapacityIsRejected()
     {
         InvalidCapacity.Sample(
-            pair =>
+            static pair =>
             {
                 (int capacity, int slotSize) = pair;
                 Assert.Throws<ArgumentOutOfRangeException>(
@@ -55,7 +55,7 @@ public class LayoutFuzzTests
     public void SlotSizeAtOrBelowTheMessageHeaderIsRejected()
     {
         InvalidSlotSize.Sample(
-            pair =>
+            static pair =>
             {
                 (int capacity, int slotSize) = pair;
                 Assert.Throws<ArgumentOutOfRangeException>(
@@ -68,7 +68,7 @@ public class LayoutFuzzTests
     public void RoundedSlotSizeIsTheNextCacheLineMultiple()
     {
         Gen.Int[1, int.MaxValue - RingBufferLayout.CacheLineSize].Sample(
-            slotSize =>
+            static slotSize =>
             {
                 int rounded = RingBufferLayout.RoundSlotSizeToCacheLine(slotSize);
                 Assert.True(rounded >= slotSize);

@@ -102,13 +102,13 @@ public static class RingBufferLayout
     public static int RoundSlotSizeToCacheLine(int slotSize)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(slotSize, 1);
-        long rounded = ((long)slotSize + CacheLineSize - 1) / CacheLineSize * CacheLineSize;
-        return checked((int)rounded);
+        long rounded = (slotSize + (CacheLineSize - 1L)) / CacheLineSize * CacheLineSize;
+        return int.CreateChecked(rounded);
     }
 
     /// <summary>Total bytes required for a region with the given geometry.</summary>
     public static long RequiredSize(int capacity, int slotSize) =>
-        checked(HeaderSize + (long)capacity * slotSize);
+        checked(HeaderSize + 1L * capacity * slotSize);
 
     /// <summary>True when <paramref name="value"/> is a positive power of two.</summary>
     public static bool IsPowerOfTwo(int value) => value > 0 && (value & (value - 1)) == 0;

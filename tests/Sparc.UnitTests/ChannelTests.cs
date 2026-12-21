@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using Sparc.Channels;
 using Sparc.Core;
 using Sparc.InMemory;
@@ -339,7 +340,7 @@ public class ChannelTests
 
         Assert.True(
             accepted < Total,
-            $"a bounded inbox should stall the producer, but accepted {accepted}/{Total}");
+            string.Create(CultureInfo.InvariantCulture, $"a bounded inbox should stall the producer, but accepted {accepted}/{Total}"));
 
         allowConsume.Set();
         long deadline = Environment.TickCount64 + 10_000;
@@ -354,7 +355,7 @@ public class ChannelTests
                 if (Environment.TickCount64 >= deadline)
                 {
                     Assert.Fail(
-                        $"producer stalled: accepted={accepted}, consumer={consumer.Status}, " +
+                        string.Create(CultureInfo.InvariantCulture, $"producer stalled: accepted={accepted}, consumer={consumer.Status}, ") +
                         $"ringCount={reader.Endpoint.Count}, " +
                         $"consumerState={reader.Endpoint.ConsumerState}");
                 }

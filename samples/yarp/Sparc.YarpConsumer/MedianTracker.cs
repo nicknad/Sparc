@@ -58,7 +58,7 @@ internal sealed class MedianTracker(int maxSamples)
             return 0;
         }
 
-        int index = (int)Math.Ceiling(percentile * sorted.Length) - 1;
+        int index = int.CreateTruncating(Math.Ceiling(percentile * sorted.Length)) - 1;
         return sorted[Math.Clamp(index, 0, sorted.Length - 1)];
     }
 }

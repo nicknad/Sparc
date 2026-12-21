@@ -1,4 +1,5 @@
 using System.IO.MemoryMappedFiles;
+using System.Runtime.CompilerServices;
 using Sparc;
 using Sparc.WindowsMemoryMapped;
 using Sparc.Core;
@@ -69,7 +70,7 @@ public class RingBufferRegionTests
         string name = NewName();
         using RingBufferRegion region = RingBufferRegion.CreateOrOpen(factory, name, 4, 64);
 
-        *(int*)(region.Pointer + RingBufferLayout.VersionOffset) = 999;
+        Unsafe.AsRef<int>(region.Pointer + RingBufferLayout.VersionOffset) = 999;
 
         Assert.Throws<RingBufferVersionMismatchException>(
             () => RingBufferRegion.CreateOrOpen(factory, name, 4, 64));
@@ -167,8 +168,8 @@ public class WindowsNamedMemoryMappedRegionFactoryTests
         Assert.False(joiner.IsCreator);
         Assert.Equal(4096, creator.Size);
 
-        *(long*)creator.Pointer = 0x1234;
-        Assert.Equal(0x1234, *(long*)joiner.Pointer);
+        Unsafe.AsRef<long>(creator.Pointer) = 0x1234;
+        Assert.Equal(0x1234, Unsafe.AsRef<long>(joiner.Pointer));
         Assert.False(Factory.TryReset(name));
     }
 

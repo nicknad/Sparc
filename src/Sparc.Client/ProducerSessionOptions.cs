@@ -1,4 +1,5 @@
-﻿using System.Runtime.InteropServices;
+﻿using System.Globalization;
+using System.Runtime.InteropServices;
 using Sparc.Core;
 
 namespace Sparc.Client;
@@ -71,7 +72,7 @@ public sealed class ProducerSessionOptions
         {
             throw new ArgumentOutOfRangeException(
                 nameof(payloadSize), payloadSize,
-                $"Payload size exceeds the buffer maximum of {maxPayloadSize} bytes.");
+                string.Create(CultureInfo.InvariantCulture, $"Payload size exceeds the buffer maximum of {maxPayloadSize} bytes."));
         }
     }
 }

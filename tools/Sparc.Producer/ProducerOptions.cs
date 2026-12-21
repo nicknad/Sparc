@@ -1,3 +1,4 @@
+using System.Globalization;
 using Sparc.Cli;
 using Sparc.Client;
 using Sparc.Core;
@@ -103,7 +104,7 @@ internal sealed class ProducerOptions
             switch (arg)
             {
                 case "--size":
-                    options.Size = (int)ArgumentReader.ParseLong(reader.RequiredValue(arg, value), arg, min: MessageHeaderBytes, max: int.MaxValue);
+                    options.Size = int.CreateTruncating(ArgumentReader.ParseLong(reader.RequiredValue(arg, value), arg, min: MessageHeaderBytes, max: int.MaxValue));
                     break;
                 case "--full-timeout":
                     options.FullTimeout = TimeSpan.FromMilliseconds(ArgumentReader.ParseLong(reader.RequiredValue(arg, value), arg, min: 1));
@@ -142,8 +143,8 @@ internal sealed class ProducerOptions
         if (EffectiveSlotSize - RingBufferLayout.MessageHeaderSize < Size)
         {
             throw new UsageException(
-                $"Slot size {EffectiveSlotSize} cannot hold a {Size}-byte payload " +
-                $"(maximum is {EffectiveSlotSize - RingBufferLayout.MessageHeaderSize}).");
+                string.Create(CultureInfo.InvariantCulture, $"Slot size {EffectiveSlotSize} cannot hold a {Size}-byte payload ") +
+                string.Create(CultureInfo.InvariantCulture, $"(maximum is {EffectiveSlotSize - RingBufferLayout.MessageHeaderSize})."));
         }
     }
 

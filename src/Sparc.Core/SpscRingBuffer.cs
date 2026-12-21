@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
@@ -113,18 +114,18 @@ public sealed class SpscRingBuffer : IRingBuffer
         {
             long head = Volatile.Read(ref _head.Value);
             long tail = Volatile.Read(ref _tail.Value);
-            return (int)(tail - head);
+            return int.CreateTruncating(tail - head);
         }
     }
 
     /// <inheritdoc />
     public bool TryWrite(int type, ReadOnlySpan<byte> payload)
     {
-        if ((uint)payload.Length > (uint)MaxPayloadSize)
+        if (uint.CreateTruncating(payload.Length) > uint.CreateTruncating(MaxPayloadSize))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(payload), payload.Length,
-                $"Payload of {payload.Length} bytes exceeds the maximum of {MaxPayloadSize} bytes.");
+                string.Create(CultureInfo.InvariantCulture, $"Payload of {payload.Length} bytes exceeds the maximum of {MaxPayloadSize} bytes."));
         }
 
         if (!TryAcquireWriteSlot(out long tail, out int offset))
@@ -132,7 +133,7 @@ public sealed class SpscRingBuffer : IRingBuffer
             return false; // full
         }
 
-        Debug.Assert((long)offset + SlotSize <= _buffer.Length);
+        Debug.Assert(long.CreateTruncating(offset) + SlotSize <= _buffer.Length);
         Span<byte> slot = _buffer.AsSpan(offset, SlotSize);
         SlotFraming.Write(slot, type, payload);
 
@@ -148,7 +149,7 @@ public sealed class SpscRingBuffer : IRingBuffer
         if (destination.Length < MaxPayloadSize)
         {
             throw new ArgumentException(
-                $"Destination must be at least {MaxPayloadSize} bytes (MaxPayloadSize).", nameof(destination));
+                string.Create(CultureInfo.InvariantCulture, $"Destination must be at least {MaxPayloadSize} bytes (MaxPayloadSize)."), nameof(destination));
         }
 
         if (!TryAcquireReadSlot(out long head, out int offset))
@@ -158,7 +159,7 @@ public sealed class SpscRingBuffer : IRingBuffer
             return false; // empty
         }
 
-        Debug.Assert((long)offset + SlotSize <= _buffer.Length);
+        Debug.Assert(long.CreateTruncating(offset) + SlotSize <= _buffer.Length);
         ReadOnlySpan<byte> slot = _buffer.AsSpan(offset, SlotSize);
         SlotFraming.Read(slot, destination, out bytesRead, out type);
 
@@ -177,11 +178,11 @@ public sealed class SpscRingBuffer : IRingBuffer
             throw new InvalidOperationException("A write reservation is already active.");
         }
 
-        if ((uint)length > (uint)MaxPayloadSize)
+        if (uint.CreateTruncating(length) > uint.CreateTruncating(MaxPayloadSize))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(length), length,
-                $"Payload of {length} bytes exceeds the maximum of {MaxPayloadSize} bytes.");
+                string.Create(CultureInfo.InvariantCulture, $"Payload of {length} bytes exceeds the maximum of {MaxPayloadSize} bytes."));
         }
 
         if (!TryAcquireWriteSlot(out long tail, out int offset))
@@ -208,7 +209,7 @@ public sealed class SpscRingBuffer : IRingBuffer
         }
 
         _pending.Has = false;
-        Debug.Assert((long)_pending.Offset + SlotSize <= _buffer.Length);
+        Debug.Assert(long.CreateTruncating(_pending.Offset) + SlotSize <= _buffer.Length);
         Span<byte> slot = _buffer.AsSpan(_pending.Offset, SlotSize);
         SlotFraming.WriteHeader(slot, _pending.Length, _pending.Type);
 
@@ -225,7 +226,7 @@ public sealed class SpscRingBuffer : IRingBuffer
             throw new InvalidOperationException("No write reservation is active.");
         }
 
-        Debug.Assert((long)_pending.Offset + SlotSize <= _buffer.Length);
+        Debug.Assert(long.CreateTruncating(_pending.Offset) + SlotSize <= _buffer.Length);
         _pending.Has = false;
     }
 
@@ -245,7 +246,7 @@ public sealed class SpscRingBuffer : IRingBuffer
             return false; // empty
         }
 
-        Debug.Assert((long)offset + SlotSize <= _buffer.Length);
+        Debug.Assert(long.CreateTruncating(offset) + SlotSize <= _buffer.Length);
         ReadOnlySpan<byte> slot = _buffer.AsSpan(offset, SlotSize);
         length = SlotFraming.ReadHeader(slot, out type);
         Debug.Assert(length <= MaxPayloadSize);
@@ -295,8 +296,8 @@ public sealed class SpscRingBuffer : IRingBuffer
         Debug.Assert(tail >= head);
         Debug.Assert(tail - head < Capacity);
         Debug.Assert(_cachedHead.Value <= Volatile.Read(ref _head.Value));
-        Debug.Assert((uint)(tail & _mask) < (uint)Capacity);
-        offset = (int)(tail & _mask) * SlotSize;
+        Debug.Assert(uint.CreateTruncating(tail & _mask) < uint.CreateTruncating(Capacity));
+        offset = int.CreateTruncating(tail & _mask) * SlotSize;
         return true;
     }
 
@@ -324,8 +325,8 @@ public sealed class SpscRingBuffer : IRingBuffer
         // of the real one, and the source slot is inside the array.
         Debug.Assert(tail > head);
         Debug.Assert(_cachedTail.Value <= Volatile.Read(ref _tail.Value));
-        Debug.Assert((uint)(head & _mask) < (uint)Capacity);
-        offset = (int)(head & _mask) * SlotSize;
+        Debug.Assert(uint.CreateTruncating(head & _mask) < uint.CreateTruncating(Capacity));
+        offset = int.CreateTruncating(head & _mask) * SlotSize;
         return true;
     }
 

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using SerializerFoundation;
 using Sparc.Core;
@@ -88,11 +89,11 @@ public unsafe struct SparcStreamWriteBuffer : IWriteBuffer
         // would violate the IWriteBuffer contract (callers may write sizeHint
         // bytes without re-checking Length) and spill into the next slot's
         // framing. Unsigned compare also rejects negative hints.
-        if ((uint)sizeHint > (uint)ChunkDataCapacity)
+        if (uint.CreateTruncating(sizeHint) > uint.CreateTruncating(ChunkDataCapacity))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(sizeHint), sizeHint,
-                $"A contiguous span cannot exceed the chunk data capacity of {ChunkDataCapacity} bytes.");
+                string.Create(CultureInfo.InvariantCulture, $"A contiguous span cannot exceed the chunk data capacity of {ChunkDataCapacity} bytes."));
         }
 
         if (!_hasChunk)
@@ -123,7 +124,7 @@ public unsafe struct SparcStreamWriteBuffer : IWriteBuffer
         if (bytesWritten < 0 || bytesWritten > remaining)
         {
             throw new InvalidOperationException(
-                $"Cannot advance {bytesWritten} bytes; the current span has {remaining} bytes left.");
+                string.Create(CultureInfo.InvariantCulture, $"Cannot advance {bytesWritten} bytes; the current span has {remaining} bytes left."));
         }
 
         _used += bytesWritten;

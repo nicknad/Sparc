@@ -190,7 +190,7 @@ public class AnalyzerTests
         string source, DiagnosticAnalyzer analyzer)
     {
         List<MetadataReference> references = [];
-        foreach (string path in ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator))
+        foreach (string path in (AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string)!.Split(Path.PathSeparator))
         {
             references.Add(MetadataReference.CreateFromFile(path));
         }

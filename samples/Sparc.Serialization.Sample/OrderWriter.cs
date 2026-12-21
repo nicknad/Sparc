@@ -17,7 +17,7 @@ internal sealed class OrderWriter<TWriter>
         BufferExtensions.WriteInt32(ref writer, order.Id);
         BufferExtensions.WriteString(ref writer, order.Customer);
 
-        BufferExtensions.WriteVarUInt64(ref writer, (ulong)order.Items.Count);
+        BufferExtensions.WriteVarUInt64(ref writer, ulong.CreateTruncating(order.Items.Count));
         foreach (OrderItem item in order.Items)
         {
             BufferExtensions.WriteString(ref writer, item.Sku);

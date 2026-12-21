@@ -82,8 +82,8 @@ internal static class Program
         if (!options.Quiet)
         {
             Console.WriteLine(
-                $"ready: role=consumer name={buffer.Name} capacity={buffer.Capacity} " +
-                $"slotSize={buffer.SlotSize} maxPayload={buffer.MaxPayloadSize}");
+                string.Create(CultureInfo.InvariantCulture, $"ready: role=consumer name={buffer.Name} capacity={buffer.Capacity} ") +
+                string.Create(CultureInfo.InvariantCulture, $"slotSize={buffer.SlotSize} maxPayload={buffer.MaxPayloadSize}"));
         }
 
         using CancellationTokenSource cancellation = SessionCliSupport.CreateCancellationSource();

@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Sparc;
 using Sparc.Core;
@@ -36,7 +37,7 @@ public class SfStreamCodecTests
         using Pair pair = new();
         SfStreamCodec<byte[]> failing = new(
             1,
-            (ref SparcStreamWriteBuffer buffer, byte[] _) => throw new InvalidOperationException("boom"),
+            static (ref SparcStreamWriteBuffer buffer, byte[] _) => throw new InvalidOperationException("boom"),
             ReadBytes);
 
         Assert.Throws<InvalidOperationException>(() => failing.Write(pair.Writer, []));
@@ -76,7 +77,7 @@ public class SfStreamCodecTests
         SfStreamCodec<Point> codec = new(
             2,
             WritePoint,
-            (ref SparcStreamReadBuffer buffer) =>
+            static (ref SparcStreamReadBuffer buffer) =>
             {
                 _ = ReadInt32(ref buffer);
                 return new Point(0, 0);
@@ -112,7 +113,7 @@ public class SfStreamCodecTests
         }
 
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.True(allocated < 64, $"Expected near-zero allocations, saw {allocated} bytes.");
+        Assert.True(allocated < 64, string.Create(CultureInfo.InvariantCulture, $"Expected near-zero allocations, saw {allocated} bytes."));
     }
 
     [Fact]

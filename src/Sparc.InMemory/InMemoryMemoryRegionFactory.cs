@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Sparc;
 
@@ -86,7 +86,7 @@ public sealed class InMemoryMemoryRegionFactory : IIpcMemoryRegionFactory
             if (options.TimeProvider.GetElapsedTime(startTimestamp) >= options.OpenTimeout)
             {
                 throw new IpcTimeoutException(
-                    $"Region '{name}' did not exist within {options.OpenTimeout.TotalMilliseconds:F0} ms.");
+                    string.Create(CultureInfo.InvariantCulture, $"Region '{name}' did not exist within {options.OpenTimeout.TotalMilliseconds:F0} ms."));
             }
 
             Thread.Sleep(1);
@@ -128,13 +128,18 @@ public sealed class InMemoryMemoryRegionFactory : IIpcMemoryRegionFactory
     private sealed class Region : IIpcMemoryRegion
     {
         private readonly byte[] _buffer;
+        private readonly unsafe byte* _pointer;
         private int _disposed;
 
-        internal Region(string name, byte[] buffer, bool isCreator)
+        internal unsafe Region(string name, byte[] buffer, bool isCreator)
         {
             Name = name;
             _buffer = buffer;
             IsCreator = isCreator;
+            fixed (byte* pointer = _buffer)
+            {
+                _pointer = pointer;
+            }
         }
 
         public string Name { get; }
@@ -148,7 +153,7 @@ public sealed class InMemoryMemoryRegionFactory : IIpcMemoryRegionFactory
             get
             {
                 ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-                return (byte*)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(_buffer));
+                return _pointer;
             }
         }
 

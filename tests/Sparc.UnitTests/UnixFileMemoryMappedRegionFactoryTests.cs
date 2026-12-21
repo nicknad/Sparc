@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Sparc.Core;
 using Sparc.UnixMemoryMapped;
 
@@ -42,8 +43,8 @@ public class UnixFileMemoryMappedRegionFactoryTests
             Assert.Equal(4096, creator.Size);
             Assert.True(File.Exists(Path.Combine(factory.DirectoryPath, name)));
 
-            *(long*)creator.Pointer = 0x1234;
-            Assert.Equal(0x1234, *(long*)joiner.Pointer);
+            Unsafe.AsRef<long>(creator.Pointer) = 0x1234;
+            Assert.Equal(0x1234, Unsafe.AsRef<long>(joiner.Pointer));
         }
         finally
         {

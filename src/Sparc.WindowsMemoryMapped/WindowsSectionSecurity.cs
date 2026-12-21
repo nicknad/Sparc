@@ -115,7 +115,9 @@ public sealed class WindowsSectionSecurity : IpcMemoryRegionSecurity
             }
 
 #pragma warning disable CA1416 // Windows-only API; this class lives in the Windows transport package.
-            identifiers[i] = (SecurityIdentifier)new NTAccount(accountName).Translate(typeof(SecurityIdentifier));
+            identifiers[i] = new NTAccount(accountName).Translate(typeof(SecurityIdentifier)) as SecurityIdentifier
+                ?? throw new InvalidCastException(
+                    $"Account '{accountName}' did not translate to a security identifier.");
 #pragma warning restore CA1416
         }
 

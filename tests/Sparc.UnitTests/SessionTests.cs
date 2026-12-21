@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Sparc.Client;
 using Sparc.Core;
 using Sparc.InMemory;
@@ -512,7 +513,7 @@ public class SessionTests
 
         // The consumer is idle between the paced messages, so the producer must
         // have seen its waiting flag and raised the data latch.
-        Assert.True(data.Signals >= 3, $"data latch was raised only {data.Signals} times");
+        Assert.True(data.Signals >= 3, string.Create(CultureInfo.InvariantCulture, $"data latch was raised only {data.Signals} times"));
     }
 
     [Fact]
@@ -661,7 +662,7 @@ public class SessionTests
             TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         Assert.Equal(SessionStopReason.Cancelled, result.Reason);
-        Assert.True(result.Produced < 8_192, $"produced {result.Produced}; the run should not have filled the ring.");
+        Assert.True(result.Produced < 8_192, string.Create(CultureInfo.InvariantCulture, $"produced {result.Produced}; the run should not have filled the ring."));
     }
 
     [Fact]

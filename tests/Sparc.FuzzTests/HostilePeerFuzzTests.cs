@@ -1,3 +1,4 @@
+using System.Globalization;
 using Sparc.Core;
 using Sparc.InMemory;
 
@@ -16,7 +17,7 @@ public class HostilePeerFuzzTests
 
         for (int round = 0; round < 200; round++)
         {
-            string name = $"fuzz-{round}";
+            string name = string.Create(CultureInfo.InvariantCulture, $"fuzz-{round}");
             using IProducerEndpoint producer = SparcRing.OpenProducer(
                 factory, name, capacity, slotSize, options: null, cancellationToken: TestContext.Current.CancellationToken);
             using IConsumerEndpoint consumer = SparcRing.OpenConsumer(
@@ -35,7 +36,7 @@ public class HostilePeerFuzzTests
             int corruptedSlot = random.Next(written);
             unsafe
             {
-                byte* slot = view.Pointer + RingBufferLayout.HeaderSize + (long)corruptedSlot * slotSize;
+                byte* slot = view.Pointer + RingBufferLayout.HeaderSize + long.CreateTruncating(corruptedSlot) * slotSize;
                 random.NextBytes(new Span<byte>(slot, slotSize));
             }
 

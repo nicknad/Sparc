@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using Sparc;
 
@@ -159,7 +160,7 @@ internal sealed class SharedRingBuffer : IProducerEndpoint, IConsumerEndpoint
             // this order can never produce a transient negative count.
             long head = Volatile.Read(ref _region.HeadRef);
             long tail = Volatile.Read(ref _region.TailRef);
-            return (int)(tail - head);
+            return int.CreateTruncating(tail - head);
         }
     }
 
@@ -243,11 +244,11 @@ internal sealed class SharedRingBuffer : IProducerEndpoint, IConsumerEndpoint
     {
         ThrowIfDisposed();
 
-        if ((uint)payload.Length > (uint)MaxPayloadSize)
+        if (uint.CreateTruncating(payload.Length) > uint.CreateTruncating(MaxPayloadSize))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(payload), payload.Length,
-                $"Payload of {payload.Length} bytes exceeds the maximum of {MaxPayloadSize} bytes.");
+                string.Create(CultureInfo.InvariantCulture, $"Payload of {payload.Length} bytes exceeds the maximum of {MaxPayloadSize} bytes."));
         }
 
         if (!TryAcquireWriteSlot(out long tail, out int offset))
@@ -275,7 +276,7 @@ internal sealed class SharedRingBuffer : IProducerEndpoint, IConsumerEndpoint
         if (destination.Length < MaxPayloadSize)
         {
             throw new ArgumentException(
-                $"Destination must be at least {MaxPayloadSize} bytes (MaxPayloadSize).", nameof(destination));
+                string.Create(CultureInfo.InvariantCulture, $"Destination must be at least {MaxPayloadSize} bytes (MaxPayloadSize)."), nameof(destination));
         }
 
         if (!TryAcquireReadSlot(out long head, out int offset))
@@ -307,11 +308,11 @@ internal sealed class SharedRingBuffer : IProducerEndpoint, IConsumerEndpoint
             throw new InvalidOperationException("A write reservation is already active.");
         }
 
-        if ((uint)length > (uint)MaxPayloadSize)
+        if (uint.CreateTruncating(length) > uint.CreateTruncating(MaxPayloadSize))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(length), length,
-                $"Payload of {length} bytes exceeds the maximum of {MaxPayloadSize} bytes.");
+                string.Create(CultureInfo.InvariantCulture, $"Payload of {length} bytes exceeds the maximum of {MaxPayloadSize} bytes."));
         }
 
         if (!TryAcquireWriteSlot(out long tail, out int offset))
@@ -378,15 +379,15 @@ internal sealed class SharedRingBuffer : IProducerEndpoint, IConsumerEndpoint
             throw new InvalidOperationException("No write reservation is active.");
         }
 
-        if ((uint)length > (uint)_pendingLength)
+        if (uint.CreateTruncating(length) > uint.CreateTruncating(_pendingLength))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(length), length,
-                $"Payload of {length} bytes exceeds the reserved {_pendingLength} bytes.");
+                string.Create(CultureInfo.InvariantCulture, $"Payload of {length} bytes exceeds the reserved {_pendingLength} bytes."));
         }
 
         _hasPendingWrite = false;
-        Debug.Assert((long)_pendingOffset + SlotSize <= _region.Size - RingBufferLayout.HeaderSize);
+        Debug.Assert(long.CreateTruncating(_pendingOffset) + SlotSize <= _region.Size - RingBufferLayout.HeaderSize);
         unsafe
         {
             Span<byte> slot = new(_slots + _pendingOffset, SlotSize);
@@ -409,7 +410,7 @@ internal sealed class SharedRingBuffer : IProducerEndpoint, IConsumerEndpoint
             throw new InvalidOperationException("No write reservation is active.");
         }
 
-        Debug.Assert((long)_pendingOffset + SlotSize <= _region.Size - RingBufferLayout.HeaderSize);
+        Debug.Assert(long.CreateTruncating(_pendingOffset) + SlotSize <= _region.Size - RingBufferLayout.HeaderSize);
         _hasPendingWrite = false;
     }
 
@@ -431,7 +432,7 @@ internal sealed class SharedRingBuffer : IProducerEndpoint, IConsumerEndpoint
             return false; // empty
         }
 
-        Debug.Assert((long)offset + SlotSize <= _region.Size - RingBufferLayout.HeaderSize);
+        Debug.Assert(long.CreateTruncating(offset) + SlotSize <= _region.Size - RingBufferLayout.HeaderSize);
 
         unsafe
         {
@@ -492,8 +493,8 @@ internal sealed class SharedRingBuffer : IProducerEndpoint, IConsumerEndpoint
         Debug.Assert(tail >= head);
         Debug.Assert(tail - head < Capacity);
         Debug.Assert(_cachedHead <= Volatile.Read(ref _region.HeadRef));
-        Debug.Assert((uint)(tail & _mask) < (uint)Capacity);
-        offset = (int)(tail & _mask) * SlotSize;
+        Debug.Assert(uint.CreateTruncating(tail & _mask) < uint.CreateTruncating(Capacity));
+        offset = int.CreateTruncating(tail & _mask) * SlotSize;
         return true;
     }
 
@@ -521,8 +522,8 @@ internal sealed class SharedRingBuffer : IProducerEndpoint, IConsumerEndpoint
         // of the real one, and the source slot is inside the region.
         Debug.Assert(tail > head);
         Debug.Assert(_cachedTail <= Volatile.Read(ref _region.TailRef));
-        Debug.Assert((uint)(head & _mask) < (uint)Capacity);
-        offset = (int)(head & _mask) * SlotSize;
+        Debug.Assert(uint.CreateTruncating(head & _mask) < uint.CreateTruncating(Capacity));
+        offset = int.CreateTruncating(head & _mask) * SlotSize;
         return true;
     }
 
@@ -628,7 +629,7 @@ internal sealed class SharedRingBuffer : IProducerEndpoint, IConsumerEndpoint
 
         long startTimestamp = Stopwatch.GetTimestamp();
         double timeoutSeconds = timeout.TotalSeconds;
-        long timeoutTicks = (long)(timeoutSeconds * Stopwatch.Frequency);
+        long timeoutTicks = long.CreateTruncating(timeoutSeconds * Stopwatch.Frequency);
         SpinWait spin = new();
         ReadOnlySpan<byte> payload;
         int length;
@@ -639,7 +640,7 @@ internal sealed class SharedRingBuffer : IProducerEndpoint, IConsumerEndpoint
             if (Stopwatch.GetTimestamp() - startTimestamp >= timeoutTicks)
             {
                 throw new RingBufferTimeoutException(
-                    $"Buffer stayed empty for {timeoutSeconds:F1} seconds; the peer is not producing.");
+                    string.Create(CultureInfo.InvariantCulture, $"Buffer stayed empty for {timeoutSeconds:F1} seconds; the peer is not producing."));
             }
 
             spin.SpinOnce();

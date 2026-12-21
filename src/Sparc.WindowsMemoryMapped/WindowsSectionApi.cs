@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
@@ -59,7 +60,7 @@ internal static class WindowsSectionApi
                     Marshal.GetLastWin32Error(), "MapViewOfFile failed for the section handle.");
             }
 
-            return (byte*)view;
+            return MapViewPointer(view);
         }
         finally
         {
@@ -70,6 +71,15 @@ internal static class WindowsSectionApi
         }
     }
 
+    private static unsafe byte* MapViewPointer(IntPtr view)
+    {
+        Span<byte> memory = new(view.ToPointer(), 1);
+        fixed (byte* pointer = memory)
+        {
+            return pointer;
+        }
+    }
+
     /// <summary>
     /// Size of the mapped region as the OS reports it. For an opened section
     /// this is page-rounded (the bytes are genuinely accessible).
@@ -77,21 +87,21 @@ internal static class WindowsSectionApi
     internal static unsafe long QueryViewSize(byte* view)
     {
         nuint result = VirtualQuery(
-            (IntPtr)view, out MemoryBasicInformation information, (nuint)sizeof(MemoryBasicInformation));
+            new IntPtr(view), out MemoryBasicInformation information, nuint.CreateTruncating(sizeof(MemoryBasicInformation)));
         if (result == 0)
         {
             throw new Win32Exception(Marshal.GetLastWin32Error(), "VirtualQuery failed for the section view.");
         }
 
-        return (long)information.RegionSize;
+        return long.CreateTruncating(information.RegionSize);
     }
 
     /// <summary>Releases a view. Best effort on dispose; the OS reclaims it regardless.</summary>
     internal static unsafe void UnmapView(byte* view)
     {
-        if (!UnmapViewOfFile((IntPtr)view))
+        if (!UnmapViewOfFile(new IntPtr(view)))
         {
-            Debug.Fail($"UnmapViewOfFile failed with error {Marshal.GetLastWin32Error()}.");
+            Debug.Fail(string.Create(CultureInfo.InvariantCulture, $"UnmapViewOfFile failed with error {Marshal.GetLastWin32Error()}."));
         }
     }
 
@@ -107,7 +117,7 @@ internal static class WindowsSectionApi
         // the kernel copies the SECURITY_ATTRIBUTES descriptor into the object.
         fixed (byte* descriptor = security.DescriptorBytes)
         {
-            return CreateWithDescriptor(name, size, (IntPtr)descriptor, inheritHandle);
+            return CreateWithDescriptor(name, size, new IntPtr(descriptor), inheritHandle);
         }
     }
 
@@ -125,8 +135,8 @@ internal static class WindowsSectionApi
             InvalidHandleValue,
             ref attributes,
             PageReadWrite,
-            (uint)((ulong)size >> 32),
-            (uint)size,
+            uint.CreateTruncating(size >> 32),
+            uint.CreateTruncating(size),
             name);
 
         int error = Marshal.GetLastWin32Error();

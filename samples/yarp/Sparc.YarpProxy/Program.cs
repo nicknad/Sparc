@@ -11,7 +11,7 @@ builder.WebHost.UseUrls(YarpCaptureProtocol.DemoProxyAddress);
 builder.Services.AddWindowsNamedMemoryMappedIpc();
 builder.Services.AddSingleton<CaptureChannel>();
 builder.Services.AddSingleton<CaptureToRingWorker>();
-builder.Services.AddHostedService(provider => provider.GetRequiredService<CaptureToRingWorker>());
+builder.Services.AddHostedService(static provider => provider.GetRequiredService<CaptureToRingWorker>());
 builder.Services.AddHostedService<DemoRequestGenerator>();
 
 builder.Services
@@ -43,7 +43,7 @@ WebApplication app = builder.Build();
 
 // Embedded backend so the sample needs no external service: YARP forwards a
 // request path "/proxy/x" to "{proxy}/echo/proxy/x".
-app.MapGet("/echo/{**rest}", (HttpContext context) => Results.Json(new
+app.MapGet("/echo/{**rest}", static (HttpContext context) => Results.Json(new
 {
     path = context.Request.Path.Value,
     sample = context.Request.Headers[YarpCaptureProtocol.DefaultMedianHeader].ToString(),
@@ -71,7 +71,7 @@ app.MapGet("/status", (CaptureToRingWorker worker, CaptureChannel channel) => Re
     },
 }));
 
-app.MapReverseProxy(proxyPipeline =>
+app.MapReverseProxy(static proxyPipeline =>
 {
     // Capture in the proxy pipeline, then keep the required default steps.
     proxyPipeline.UseMiddleware<CaptureMiddleware>();

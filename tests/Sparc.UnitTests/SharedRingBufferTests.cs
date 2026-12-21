@@ -136,14 +136,14 @@ public class SharedRingBufferTests
         Assert.True(consumer.TryRead(destination, out int bytesRead, out int type));
         Assert.Equal(4, bytesRead);
         Assert.Equal(1, type);
-        Assert.True(destination[..bytesRead].IndexOfAnyExcept((byte)0x2A) < 0);
+        Assert.True(destination[..bytesRead].IndexOfAnyExcept(byte.CreateTruncating(0x2A)) < 0);
 
         // Copy write -> peek read.
         Assert.True(producer.TryWrite(2, new byte[] { 7, 7, 7 }));
         Assert.True(consumer.TryPeek(out ReadOnlySpan<byte> peeked, out int length, out int peekedType));
         Assert.Equal(3, length);
         Assert.Equal(2, peekedType);
-        Assert.True(peeked.IndexOfAnyExcept((byte)7) < 0);
+        Assert.True(peeked.IndexOfAnyExcept(byte.CreateTruncating(7)) < 0);
         consumer.AdvanceRead();
     }
 

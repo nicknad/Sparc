@@ -1,3 +1,4 @@
+using System.Globalization;
 using Sparc.Channels;
 
 namespace Sparc.Testing;
@@ -20,7 +21,7 @@ public static class ChannelTestExtensions
             token => reader.ReadAsync(token),
             timeout,
             cancellationToken,
-            $"No message arrived on channel '{reader.Name}' within {timeout.TotalMilliseconds:F0} ms.").ConfigureAwait(false);
+            string.Create(CultureInfo.InvariantCulture, $"No message arrived on channel '{reader.Name}' within {timeout.TotalMilliseconds:F0} ms.")).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -46,7 +47,7 @@ public static class ChannelTestExtensions
             },
             timeout,
             cancellationToken,
-            $"Channel '{writer.Name}' stayed full for {timeout.TotalMilliseconds:F0} ms.").ConfigureAwait(false);
+            string.Create(CultureInfo.InvariantCulture, $"Channel '{writer.Name}' stayed full for {timeout.TotalMilliseconds:F0} ms.")).ConfigureAwait(false);
     }
 
     /// <summary>Waits for a message and throws <see cref="TimeoutException"/> when none arrives.</summary>
@@ -61,7 +62,7 @@ public static class ChannelTestExtensions
             token => reader.WaitToReadAsync(token),
             timeout,
             cancellationToken,
-            $"Channel '{reader.Name}' produced nothing within {timeout.TotalMilliseconds:F0} ms.").ConfigureAwait(false);
+            string.Create(CultureInfo.InvariantCulture, $"Channel '{reader.Name}' produced nothing within {timeout.TotalMilliseconds:F0} ms.")).ConfigureAwait(false);
     }
 
     private static async Task<T> WithTimeout<T>(

@@ -109,7 +109,7 @@ using IConsumerEndpoint buffer = SparcRing.OpenConsumer(
     });
 
 Console.WriteLine(
-    $"ready: role=consumer name={buffer.Name} capacity={buffer.Capacity} slotSize={buffer.SlotSize} medianHeader={header}");
+    string.Create(CultureInfo.InvariantCulture, $"ready: role=consumer name={buffer.Name} capacity={buffer.Capacity} slotSize={buffer.SlotSize} medianHeader={header}"));
 
 byte[] destination = new byte[buffer.MaxPayloadSize];
 MedianTracker tracker = new(maxSamples);

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Sparc.Core;
 
 /// <summary>
@@ -63,8 +65,8 @@ public static class RingBufferAdvisor
         {
             throw new ArgumentOutOfRangeException(
                 nameof(payloadSize), payloadSize,
-                $"Payload of {payloadSize} bytes does not fit in slot size {slotSize} " +
-                $"(maximum is {slotSize - RingBufferLayout.MessageHeaderSize}).");
+                string.Create(CultureInfo.InvariantCulture, $"Payload of {payloadSize} bytes does not fit in slot size {slotSize} ") +
+                string.Create(CultureInfo.InvariantCulture, $"(maximum is {slotSize - RingBufferLayout.MessageHeaderSize})."));
         }
 
         RingBufferLayout.ValidateGeometry(capacity, slotSize);
@@ -95,13 +97,13 @@ public static class RingBufferAdvisor
         List<string> warnings = new(3);
         if (!RingBufferLayout.IsPowerOfTwo(capacity))
         {
-            warnings.Add($"Capacity {capacity} is not a positive power of two; slot indexing requires one.");
+            warnings.Add(string.Create(CultureInfo.InvariantCulture, $"Capacity {capacity} is not a positive power of two; slot indexing requires one."));
         }
 
         if (slotSize <= RingBufferLayout.MessageHeaderSize)
         {
             warnings.Add(
-                $"Slot size {slotSize} must exceed the {RingBufferLayout.MessageHeaderSize}-byte message header.");
+                string.Create(CultureInfo.InvariantCulture, $"Slot size {slotSize} must exceed the {RingBufferLayout.MessageHeaderSize}-byte message header."));
             return warnings;
         }
 
@@ -115,13 +117,13 @@ public static class RingBufferAdvisor
         if (regionBytes > OversizeBytes)
         {
             warnings.Add(
-                $"Region is {regionBytes / (1024.0 * 1024.0):F1} MiB: it exceeds a typical LLC, so every " +
+                string.Create(CultureInfo.InvariantCulture, $"Region is {regionBytes / (1024.0 * 1024.0):F1} MiB: it exceeds a typical LLC, so every ") +
                 "slot line pays DRAM + read-for-ownership. Shrink --capacity, or pass --no-verify-payload.");
         }
         else if (regionBytes > LlcResidentBytes)
         {
             warnings.Add(
-                $"Region is {regionBytes / (1024.0 * 1024.0):F1} MiB: it exceeds a typical 4 MiB LLC slice. " +
+                string.Create(CultureInfo.InvariantCulture, $"Region is {regionBytes / (1024.0 * 1024.0):F1} MiB: it exceeds a typical 4 MiB LLC slice. ") +
                 "Compare footprints with the Region column before blaming payload size.");
         }
 
@@ -150,7 +152,7 @@ public static class RingBufferAdvisor
 
     private static string? AlignmentWarning(int slotSize) =>
         slotSize % RingBufferLayout.CacheLineSize != 0
-            ? $"Slot size {slotSize} is not a multiple of {RingBufferLayout.CacheLineSize}: adjacent slots share a cache line (see C5)."
+            ? string.Create(CultureInfo.InvariantCulture, $"Slot size {slotSize} is not a multiple of {RingBufferLayout.CacheLineSize}: adjacent slots share a cache line (see C5).")
             : null;
 }
 

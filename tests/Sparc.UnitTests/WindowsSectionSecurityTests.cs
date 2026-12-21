@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
@@ -14,8 +16,8 @@ public class WindowsSectionSecurityTests
     private static bool Supported => OperatingSystem.IsWindows();
 
     private static string RandomNonTokenSid() =>
-        $"S-1-5-21-{Random.Shared.Next(1, int.MaxValue)}-{Random.Shared.Next(1, int.MaxValue)}-" +
-        $"{Random.Shared.Next(1, int.MaxValue)}-{Random.Shared.Next(1, int.MaxValue)}";
+        string.Create(CultureInfo.InvariantCulture, $"S-1-5-21-{Random.Shared.Next(1, int.MaxValue)}-{Random.Shared.Next(1, int.MaxValue)}-") +
+        string.Create(CultureInfo.InvariantCulture, $"{Random.Shared.Next(1, int.MaxValue)}-{Random.Shared.Next(1, int.MaxValue)}");
 
     private static string CurrentUserSid()
     {
@@ -80,7 +82,7 @@ public class WindowsSectionSecurityTests
             Assert.Skip("Windows section security is only available on Windows.");
         }
 
-        Assert.Throws<ArgumentException>(() => WindowsSectionSecurity.ForSids());
+        Assert.Throws<ArgumentException>(static () => WindowsSectionSecurity.ForSids());
     }
 
     [Fact]
@@ -111,7 +113,7 @@ public class WindowsSectionSecurityTests
             Assert.Skip("Windows section security is only available on Windows.");
         }
 
-        Assert.Throws<ArgumentException>(() => WindowsSectionSecurity.FromSddl("not an sddl"));
+        Assert.Throws<ArgumentException>(static () => WindowsSectionSecurity.FromSddl("not an sddl"));
     }
 
     [Fact]
@@ -123,7 +125,7 @@ public class WindowsSectionSecurityTests
         }
 
         // Owner/group only: a null DACL would grant everyone full access.
-        Assert.Throws<ArgumentException>(() => WindowsSectionSecurity.FromSddl("O:BAG:BA"));
+        Assert.Throws<ArgumentException>(static () => WindowsSectionSecurity.FromSddl("O:BAG:BA"));
     }
 
     [Fact]
@@ -134,7 +136,7 @@ public class WindowsSectionSecurityTests
             Assert.Skip("Windows section security is only available on Windows.");
         }
 
-        Assert.Throws<ArgumentException>(() =>
+        Assert.Throws<ArgumentException>(static () =>
             WindowsSectionSecurity.FromSddl("D:NO_ACCESS_CONTROL"));
     }
 
@@ -161,8 +163,8 @@ public class WindowsSectionSecurityTests
         Assert.False(joiner.IsCreator);
         Assert.Equal(4096, creator.Size);
 
-        *(long*)creator.Pointer = 0x1234;
-        Assert.Equal(0x1234, *(long*)joiner.Pointer);
+        Unsafe.AsRef<long>(creator.Pointer) = 0x1234;
+        Assert.Equal(0x1234, Unsafe.AsRef<long>(joiner.Pointer));
     }
 
     [Fact]
@@ -235,7 +237,7 @@ public class WindowsSectionSecurityTests
         for (int sequence = 0; sequence < messageCount; sequence++)
         {
             BinaryPrimitives.WriteInt64LittleEndian(payload, sequence);
-            payload.AsSpan(sizeof(long)).Fill((byte)sequence);
+            payload.AsSpan(sizeof(long)).Fill(byte.CreateTruncating(sequence));
             Assert.True(producer.TryPublish(7, payload));
 
             Assert.True(consumer.TryRead(destination, out int bytesRead, out int type));
@@ -244,7 +246,7 @@ public class WindowsSectionSecurityTests
             Assert.Equal(sequence, BinaryPrimitives.ReadInt64LittleEndian(destination));
             for (int i = sizeof(long); i < bytesRead; i++)
             {
-                Assert.Equal((byte)sequence, destination[i]);
+                Assert.Equal(byte.CreateTruncating(sequence), destination[i]);
             }
         }
 
@@ -278,8 +280,8 @@ public class WindowsUnnamedSectionTests
         Assert.Equal(WindowsUnnamedSection.UnnamedRegionName, peer.Name);
         Assert.False(capability.Handle.IsInvalid);
 
-        *(long*)capability.Region.Pointer = 0x5A5A;
-        Assert.Equal(0x5A5A, *(long*)peer.Pointer);
+        Unsafe.AsRef<long>(capability.Region.Pointer) = 0x5A5A;
+        Assert.Equal(0x5A5A, Unsafe.AsRef<long>(peer.Pointer));
     }
 
     [Fact]
@@ -326,7 +328,7 @@ public class WindowsUnnamedSectionTests
         for (int sequence = 0; sequence < messageCount; sequence++)
         {
             BinaryPrimitives.WriteInt64LittleEndian(payload, sequence);
-            payload.AsSpan(sizeof(long)).Fill((byte)sequence);
+            payload.AsSpan(sizeof(long)).Fill(byte.CreateTruncating(sequence));
             Assert.True(producer.TryPublish(3, payload));
 
             Assert.True(consumer.TryRead(destination, out int bytesRead, out int type));
@@ -335,7 +337,7 @@ public class WindowsUnnamedSectionTests
             Assert.Equal(sequence, BinaryPrimitives.ReadInt64LittleEndian(destination));
             for (int i = sizeof(long); i < bytesRead; i++)
             {
-                Assert.Equal((byte)sequence, destination[i]);
+                Assert.Equal(byte.CreateTruncating(sequence), destination[i]);
             }
         }
     }
@@ -361,7 +363,7 @@ public class WindowsUnnamedSectionTests
             Assert.Skip("Windows section security is only available on Windows.");
         }
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => WindowsUnnamedSection.Create(0));
+        Assert.Throws<ArgumentOutOfRangeException>(static () => WindowsUnnamedSection.Create(0));
     }
 
     [Fact]
@@ -380,8 +382,8 @@ public class WindowsUnnamedSectionTests
         capability.Handle.Dispose();
         unsafe
         {
-            *(long*)peer.Pointer = 42;
-            Assert.Equal(42, *(long*)peer.Pointer);
+            Unsafe.AsRef<long>(peer.Pointer) = 42;
+            Assert.Equal(42, Unsafe.AsRef<long>(peer.Pointer));
         }
 
         peer.Dispose();

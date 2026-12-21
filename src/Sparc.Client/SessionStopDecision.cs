@@ -1,3 +1,4 @@
+using System.Globalization;
 using Sparc.Core;
 
 namespace Sparc.Client;
@@ -108,15 +109,15 @@ internal readonly record struct SessionStopDecision(
         {
             SessionRole.Producer when input.Requested > 0 => Create(
                 SessionStopReason.PeerStopped,
-                $"consumer is gone (state={input.PeerState}) with {outstanding} messages unsent.",
+                string.Create(CultureInfo.InvariantCulture, $"consumer is gone (state={input.PeerState}) with {outstanding} messages unsent."),
                 outstanding),
             SessionRole.Producer => Create(
                 SessionStopReason.PeerStopped,
-                $"consumer is gone (state={input.PeerState}) after {input.Delivered} messages.",
+                string.Create(CultureInfo.InvariantCulture, $"consumer is gone (state={input.PeerState}) after {input.Delivered} messages."),
                 outstanding),
             SessionRole.Consumer when input.Requested > 0 && input.Delivered < input.Requested => Create(
                 SessionStopReason.PeerStopped,
-                $"producer stopped after {input.Delivered} of {input.Requested} messages.",
+                string.Create(CultureInfo.InvariantCulture, $"producer stopped after {input.Delivered} of {input.Requested} messages."),
                 outstanding),
             SessionRole.Consumer => Create(SessionStopReason.Completed, null, outstanding),
             _ => throw new ArgumentOutOfRangeException(nameof(input), input.Role, "Unknown session role."),
@@ -128,18 +129,18 @@ internal readonly record struct SessionStopDecision(
         {
             SessionRole.Producer when input.Requested > 0 => Create(
                 SessionStopReason.Timeout,
-                $"buffer stayed full for {input.Timeout.TotalSeconds:F1}s " +
-                $"({outstanding} messages unsent, consumer state={input.PeerState}).",
+                string.Create(CultureInfo.InvariantCulture, $"buffer stayed full for {input.Timeout.TotalSeconds:F1}s ") +
+                string.Create(CultureInfo.InvariantCulture, $"({outstanding} messages unsent, consumer state={input.PeerState})."),
                 outstanding),
             SessionRole.Producer => Create(
                 SessionStopReason.Timeout,
-                $"buffer stayed full for {input.Timeout.TotalSeconds:F1}s " +
-                $"(produced={input.Delivered}, consumer state={input.PeerState}).",
+                string.Create(CultureInfo.InvariantCulture, $"buffer stayed full for {input.Timeout.TotalSeconds:F1}s ") +
+                string.Create(CultureInfo.InvariantCulture, $"(produced={input.Delivered}, consumer state={input.PeerState})."),
                 outstanding),
             SessionRole.Consumer => Create(
                 SessionStopReason.Timeout,
-                $"no messages for {input.Timeout.TotalSeconds:F1}s " +
-                $"(producer state={input.PeerState}, received={input.Delivered}).",
+                string.Create(CultureInfo.InvariantCulture, $"no messages for {input.Timeout.TotalSeconds:F1}s ") +
+                string.Create(CultureInfo.InvariantCulture, $"(producer state={input.PeerState}, received={input.Delivered})."),
                 outstanding),
             _ => throw new ArgumentOutOfRangeException(nameof(input), input.Role, "Unknown session role."),
         };

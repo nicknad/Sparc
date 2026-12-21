@@ -1,3 +1,4 @@
+using System.Globalization;
 using Sparc;
 using Sparc.Core;
 using Sparc.InMemory;
@@ -414,7 +415,7 @@ public class StreamReadBufferTests
         }
 
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.True(allocated < 64, $"Expected near-zero allocations, saw {allocated} bytes.");
+        Assert.True(allocated < 64, string.Create(CultureInfo.InvariantCulture, $"Expected near-zero allocations, saw {allocated} bytes."));
     }
 
     private static void Drain(SparcStreamReader reader, byte[] scratch, byte[] received)

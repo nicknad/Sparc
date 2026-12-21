@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Threading.Channels;
@@ -453,8 +454,8 @@ public sealed class SparcChannelReader<T> : IDisposable
                 ? "the message was dropped and the reader stopped."
                 : "the message was dropped.";
             throw new SparcException(
-                $"Channel '{Name}' could not decode a message with type {lease.Type} " +
-                $"at sequence {_endpoint.HeadSequence} ({lease.Length} bytes); {outcome}",
+                string.Create(CultureInfo.InvariantCulture, $"Channel '{Name}' could not decode a message with type {lease.Type} ") +
+                string.Create(CultureInfo.InvariantCulture, $"at sequence {_endpoint.HeadSequence} ({lease.Length} bytes); {outcome}"),
                 exception);
         }
     }

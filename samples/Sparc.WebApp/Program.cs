@@ -12,7 +12,7 @@ builder.Services.AddHostedService<DemoTransferWorker>();
 
 WebApplication app = builder.Build();
 
-app.MapGet("/", (IIpcMemoryRegionFactory factory, TransferCoordinator coordinator) =>
+app.MapGet("/", static (IIpcMemoryRegionFactory factory, TransferCoordinator coordinator) =>
     Results.Ok(new
     {
         product = "SPARC",
@@ -28,7 +28,7 @@ app.MapGet("/", (IIpcMemoryRegionFactory factory, TransferCoordinator coordinato
         transfer = coordinator.GetStatus(),
     }));
 
-app.MapPost("/transfer", (TransferCoordinator coordinator, int? count) =>
+app.MapPost("/transfer", static (TransferCoordinator coordinator, int? count) =>
 {
     int requested = count ?? DemoRing.DefaultCount;
     if (requested < 1)

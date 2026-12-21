@@ -113,7 +113,8 @@ public static class SparcRing
     {
         try
         {
-            ((IProducerEndpoint)buffer).Connect(options.Takeover, cancellationToken);
+            IProducerEndpoint producer = buffer;
+            producer.Connect(options.Takeover, cancellationToken);
             return buffer;
         }
         catch
@@ -128,7 +129,8 @@ public static class SparcRing
     {
         try
         {
-            ((IConsumerEndpoint)buffer).Connect(options.Takeover, cancellationToken);
+            IConsumerEndpoint consumer = buffer;
+            consumer.Connect(options.Takeover, cancellationToken);
             return buffer;
         }
         catch

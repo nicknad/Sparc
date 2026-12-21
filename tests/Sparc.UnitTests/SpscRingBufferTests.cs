@@ -8,10 +8,10 @@ public class SpscRingBufferTests
     [Fact]
     public void ConstructorRejectsInvalidGeometry()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new SpscRingBuffer(1000, 256));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new SpscRingBuffer(0, 256));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new SpscRingBuffer(4, RingBufferLayout.MessageHeaderSize));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new SpscRingBuffer(4, RingBufferLayout.MessageHeaderSize - 1));
+        Assert.Throws<ArgumentOutOfRangeException>(static () => new SpscRingBuffer(1000, 256));
+        Assert.Throws<ArgumentOutOfRangeException>(static () => new SpscRingBuffer(0, 256));
+        Assert.Throws<ArgumentOutOfRangeException>(static () => new SpscRingBuffer(4, RingBufferLayout.MessageHeaderSize));
+        Assert.Throws<ArgumentOutOfRangeException>(static () => new SpscRingBuffer(4, RingBufferLayout.MessageHeaderSize - 1));
         _ = new SpscRingBuffer(4, RingBufferLayout.MessageHeaderSize + 1);
     }
 

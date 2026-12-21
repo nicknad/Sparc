@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Sparc.Core;
 
@@ -214,7 +215,7 @@ public ref struct SparcStreamReadBuffer
             }
 
             throw new InvalidOperationException(
-                $"sizeHint {sizeHint} exceeds the {_scratch.Length}-byte scratch buffer.");
+                string.Create(CultureInfo.InvariantCulture, $"sizeHint {sizeHint} exceeds the {_scratch.Length}-byte scratch buffer."));
         }
 
         if (!TryFillScratch(sizeHint))
@@ -240,7 +241,7 @@ public ref struct SparcStreamReadBuffer
         if (bytesConsumed > scratchAvailable + leaseAvailable)
         {
             throw new InvalidOperationException(
-                $"Cannot advance {bytesConsumed} bytes; only {scratchAvailable + leaseAvailable} are available.");
+                string.Create(CultureInfo.InvariantCulture, $"Cannot advance {bytesConsumed} bytes; only {scratchAvailable + leaseAvailable} are available."));
         }
 
         int fromScratch = Math.Min(bytesConsumed, scratchAvailable);
@@ -356,7 +357,7 @@ public ref struct SparcStreamReadBuffer
             {
                 throw new InvalidOperationException(
                     $"The message has fewer than {destination.Length} bytes left; " +
-                    $"{copied} bytes were copied and consumed.");
+                    string.Create(CultureInfo.InvariantCulture, $"{copied} bytes were copied and consumed."));
             }
 
             int take = Math.Min(_lease.Payload.Length - _leaseOffset, destination.Length - copied);

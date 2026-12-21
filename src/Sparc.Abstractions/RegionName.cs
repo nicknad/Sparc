@@ -36,8 +36,9 @@ public static class RegionName
         {
             if (char.IsControl(c))
             {
+                int code = c;
                 throw new ArgumentException(
-                    $"Region name must not contain control characters (U+{(int)c:X4}).", nameof(name));
+                    $"Region name must not contain control characters (U+{code:X4}).", nameof(name));
             }
         }
 

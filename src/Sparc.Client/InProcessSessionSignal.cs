@@ -25,7 +25,7 @@ public sealed class InProcessSessionSignal : ISessionSignal
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         long deadline = timeout == Timeout.InfiniteTimeSpan
             ? long.MaxValue
-            : Environment.TickCount64 + (long)timeout.TotalMilliseconds;
+            : Environment.TickCount64 + long.CreateTruncating(timeout.TotalMilliseconds);
 
         while (true)
         {
@@ -40,7 +40,7 @@ public sealed class InProcessSessionSignal : ISessionSignal
                 return false;
             }
 
-            if (_event.WaitOne((int)Math.Min(remaining, CancellationPollMilliseconds)))
+            if (_event.WaitOne(int.CreateTruncating(Math.Min(remaining, CancellationPollMilliseconds))))
             {
                 return true;
             }

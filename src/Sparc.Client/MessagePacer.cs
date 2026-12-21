@@ -11,7 +11,7 @@ namespace Sparc.Client;
 internal static class MessagePacer
 {
     public static long TicksFor(TimeProvider timeProvider, TimeSpan perMessageDelay) =>
-        (long)(perMessageDelay.TotalSeconds * timeProvider.TimestampFrequency);
+        long.CreateTruncating(perMessageDelay.TotalSeconds * timeProvider.TimestampFrequency);
 
     public static void Wait(
         TimeProvider timeProvider,

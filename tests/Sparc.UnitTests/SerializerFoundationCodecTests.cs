@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using SerializerFoundation;
 using Sparc.Channels;
@@ -62,7 +63,7 @@ public class SerializerFoundationCodecTests
         }
 
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.True(allocated < 64, $"Expected near-zero allocations, saw {allocated} bytes.");
+        Assert.True(allocated < 64, string.Create(CultureInfo.InvariantCulture, $"Expected near-zero allocations, saw {allocated} bytes."));
     }
 
     [Fact]
@@ -96,7 +97,7 @@ public class SerializerFoundationCodecTests
         }
 
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.True(allocated < 64, $"Expected near-zero allocations, saw {allocated} bytes.");
+        Assert.True(allocated < 64, string.Create(CultureInfo.InvariantCulture, $"Expected near-zero allocations, saw {allocated} bytes."));
     }
 
     [Fact]
@@ -118,9 +119,9 @@ public class SerializerFoundationCodecTests
     [Fact]
     public void ConstructorValidatesArguments()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new SfCodec<Point>(0, SerializePoint, DeserializePoint));
-        Assert.Throws<ArgumentNullException>(() => new SfCodec<Point>(8, null!, DeserializePoint));
-        Assert.Throws<ArgumentNullException>(() => new SfCodec<Point>(8, SerializePoint, null!));
+        Assert.Throws<ArgumentOutOfRangeException>(static () => new SfCodec<Point>(0, SerializePoint, DeserializePoint));
+        Assert.Throws<ArgumentNullException>(static () => new SfCodec<Point>(8, null!, DeserializePoint));
+        Assert.Throws<ArgumentNullException>(static () => new SfCodec<Point>(8, SerializePoint, null!));
     }
 
     private static SfCodec<Point> CreatePointCodec(int maxSize = 16) =>

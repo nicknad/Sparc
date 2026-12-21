@@ -52,7 +52,7 @@ internal static class LatencyRunner
                     break;
                 case "--sizes":
                     sizes = args[++i].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                        .Select(part => int.Parse(part, CultureInfo.InvariantCulture))
+                        .Select(static part => int.Parse(part, CultureInfo.InvariantCulture))
                         .ToArray();
                     break;
                 case "--repeats":
@@ -139,8 +139,8 @@ internal static class LatencyRunner
 
         double perSecond = stopwatch.Elapsed.TotalSeconds > 0 ? count / stopwatch.Elapsed.TotalSeconds : 0;
         Console.WriteLine(
-            $"transport={transport} size={size} count={count} elapsed={stopwatch.Elapsed.TotalSeconds:F3}s " +
-            $"throughput={perSecond:F0} msg/s (both ends in one process)");
+            string.Create(CultureInfo.InvariantCulture, $"transport={transport} size={size} count={count} elapsed={stopwatch.Elapsed.TotalSeconds:F3}s ") +
+            string.Create(CultureInfo.InvariantCulture, $"throughput={perSecond:F0} msg/s (both ends in one process)"));
         Console.WriteLine(histogram.ToMicrosecondsReport(Stopwatch.Frequency));
         Console.WriteLine();
     }
@@ -160,10 +160,10 @@ internal static class LatencyRunner
     {
         Console.WriteLine(
             $"transport=shared-xproc sweep sizes=[{string.Join(", ", sizes.Select(FormatSize))}] " +
-            $"count={count} repeats={repeats} capacity={capacity} " +
-            (slotSize > 0 ? $"slotSize={slotSize}" : "slotSize=auto") +
-            (producerDelayUs > 0 ? $" producer-delay={producerDelayUs}us" : string.Empty) +
-            (consumerDelayUs > 0 ? $" consumer-delay={consumerDelayUs}us" : string.Empty) +
+            string.Create(CultureInfo.InvariantCulture, $"count={count} repeats={repeats} capacity={capacity} ") +
+            (slotSize > 0 ? string.Create(CultureInfo.InvariantCulture, $"slotSize={slotSize}") : "slotSize=auto") +
+            (producerDelayUs > 0 ? string.Create(CultureInfo.InvariantCulture, $" producer-delay={producerDelayUs}us") : string.Empty) +
+            (consumerDelayUs > 0 ? string.Create(CultureInfo.InvariantCulture, $" consumer-delay={consumerDelayUs}us") : string.Empty) +
             (!verify ? " verify=off" : !verifyPayload ? " payloadScan=off" : string.Empty) +
             (spinOnly ? " spin-only" : string.Empty) +
             (notify ? " notify" : string.Empty));
@@ -171,7 +171,7 @@ internal static class LatencyRunner
 
         // Round-robin over sizes so every size sees the same machine conditions;
         // running all repeats of one size back to back biases the last size.
-        List<CrossProcessRun>[] runsBySize = sizes.Select(_ => new List<CrossProcessRun>()).ToArray();
+        List<CrossProcessRun>[] runsBySize = sizes.Select(static _ => new List<CrossProcessRun>()).ToArray();
         for (int round = 1; round <= repeats; round++)
         {
             for (int i = 0; i < sizes.Length; i++)
@@ -179,13 +179,13 @@ internal static class LatencyRunner
                 CrossProcessRun run = RunCrossProcess(
                     sizes[i], count, capacity, slotSize, producerDelayUs, consumerDelayUs,
                     verify, verifyPayload, spinOnly, notify, echo: false)
-                    ?? throw new InvalidOperationException($"Run for size {sizes[i]} did not complete.");
+                    ?? throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"Run for size {sizes[i]} did not complete."));
                 runsBySize[i].Add(run);
 
                 Console.WriteLine(
-                    $"  round={round}/{repeats} size={FormatSize(sizes[i]),-6} region={run.RegionMib,6:F1}MiB " +
-                    $"producer={run.ProducerMsgPerSec,-12:N0} consumer={run.ConsumerMsgPerSec,-12:N0} msg/s " +
-                    $"p50={run.Latency.P50:F2}us p99={run.Latency.P99:F2}us");
+                    string.Create(CultureInfo.InvariantCulture, $"  round={round}/{repeats} size={FormatSize(sizes[i]),-6} region={run.RegionMib,6:F1}MiB ") +
+                    string.Create(CultureInfo.InvariantCulture, $"producer={run.ProducerMsgPerSec,-12:N0} consumer={run.ConsumerMsgPerSec,-12:N0} msg/s ") +
+                    string.Create(CultureInfo.InvariantCulture, $"p50={run.Latency.P50:F2}us p99={run.Latency.P99:F2}us"));
             }
         }
 
@@ -204,27 +204,27 @@ internal static class LatencyRunner
 
     private static string FormatSweepRow(int size, List<CrossProcessRun> runs)
     {
-        double throughput = Median(runs.Select(r => r.ConsumerMsgPerSec));
-        double throughputMin = runs.Min(r => r.ConsumerMsgPerSec);
-        double throughputMax = runs.Max(r => r.ConsumerMsgPerSec);
-        double data = Median(runs.Select(r => r.ConsumerMibPerSec));
-        double producerCpu = Median(runs.Select(r => r.ProducerCpuPercent));
-        double consumerCpu = Median(runs.Select(r => r.ConsumerCpuPercent));
+        double throughput = Median(runs.Select(static r => r.ConsumerMsgPerSec));
+        double throughputMin = runs.Min(static r => r.ConsumerMsgPerSec);
+        double throughputMax = runs.Max(static r => r.ConsumerMsgPerSec);
+        double data = Median(runs.Select(static r => r.ConsumerMibPerSec));
+        double producerCpu = Median(runs.Select(static r => r.ProducerCpuPercent));
+        double consumerCpu = Median(runs.Select(static r => r.ConsumerCpuPercent));
 
-        double regionMib = Median(runs.Select(r => r.RegionMib));
+        double regionMib = Median(runs.Select(static r => r.RegionMib));
 
         StringBuilder sb = new(260);
         sb.Append("| ").Append(FormatSize(size).PadRight(7));
-        sb.Append("| ").Append($"{regionMib:F1} MiB".PadRight(9));
+        sb.Append("| ").Append(string.Create(CultureInfo.InvariantCulture, $"{regionMib:F1} MiB").PadRight(9));
         sb.Append("| ").Append(FormatCount(throughput).PadRight(10)).Append("msg/s ");
         sb.Append("| ").Append($"{FormatCount(throughputMin)}-{FormatCount(throughputMax)}".PadRight(15));
         sb.Append("| ").Append(data.ToString("F1", CultureInfo.InvariantCulture).PadLeft(8)).Append(" MiB/s ");
-        sb.Append("| ").Append(Median(runs.Select(r => r.Latency.P50)).ToString("F2", CultureInfo.InvariantCulture).PadLeft(8));
-        sb.Append(" | ").Append(Median(runs.Select(r => r.Latency.P90)).ToString("F2", CultureInfo.InvariantCulture).PadLeft(8));
-        sb.Append(" | ").Append(Median(runs.Select(r => r.Latency.P95)).ToString("F2", CultureInfo.InvariantCulture).PadLeft(8));
-        sb.Append(" | ").Append(Median(runs.Select(r => r.Latency.P99)).ToString("F2", CultureInfo.InvariantCulture).PadLeft(8));
-        sb.Append(" | ").Append(Median(runs.Select(r => r.Latency.P999)).ToString("F2", CultureInfo.InvariantCulture).PadLeft(8));
-        sb.Append(" | ").Append(Median(runs.Select(r => r.Latency.Max)).ToString("F2", CultureInfo.InvariantCulture).PadLeft(10));
+        sb.Append("| ").Append(Median(runs.Select(static r => r.Latency.P50)).ToString("F2", CultureInfo.InvariantCulture).PadLeft(8));
+        sb.Append(" | ").Append(Median(runs.Select(static r => r.Latency.P90)).ToString("F2", CultureInfo.InvariantCulture).PadLeft(8));
+        sb.Append(" | ").Append(Median(runs.Select(static r => r.Latency.P95)).ToString("F2", CultureInfo.InvariantCulture).PadLeft(8));
+        sb.Append(" | ").Append(Median(runs.Select(static r => r.Latency.P99)).ToString("F2", CultureInfo.InvariantCulture).PadLeft(8));
+        sb.Append(" | ").Append(Median(runs.Select(static r => r.Latency.P999)).ToString("F2", CultureInfo.InvariantCulture).PadLeft(8));
+        sb.Append(" | ").Append(Median(runs.Select(static r => r.Latency.Max)).ToString("F2", CultureInfo.InvariantCulture).PadLeft(10));
         sb.Append(" | ").Append(FormatCpu(producerCpu)).Append('/').Append(FormatCpu(consumerCpu)).Append(" %");
         sb.Append(" |");
         return sb.ToString();
@@ -334,7 +334,7 @@ internal static class LatencyRunner
 
         if (echo)
         {
-            Console.WriteLine($"transport=shared-xproc size={size} count={count} (two processes, one region)");
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"transport=shared-xproc size={size} count={count} (two processes, one region)"));
             Console.WriteLine(producerOut.Result.Trim());
             Console.WriteLine(consumerOut.Result.Trim());
         }
@@ -415,7 +415,7 @@ internal static class LatencyRunner
 
     private static double Median(IEnumerable<double> values)
     {
-        double[] sorted = values.OrderBy(v => v).ToArray();
+        double[] sorted = values.OrderBy(static v => v).ToArray();
         if (sorted.Length == 0)
         {
             return 0;
@@ -425,7 +425,7 @@ internal static class LatencyRunner
         return sorted.Length % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
     }
 
-    private static string FormatSize(int size) => size >= 1024 ? $"{size / 1024} KB" : $"{size} B";
+    private static string FormatSize(int size) => size >= 1024 ? string.Create(CultureInfo.InvariantCulture, $"{size / 1024} KB") : string.Create(CultureInfo.InvariantCulture, $"{size} B");
 
     private static string FormatCount(double value) =>
         value >= 1_000_000
@@ -492,6 +492,6 @@ internal static class LatencyRunner
 
         /// <summary>Bytes of the shared region (header + all slots).</summary>
         public double RegionMib =>
-            (RingBufferLayout.HeaderSize + Producer.Capacity * (double)Producer.SlotSize) / (1024 * 1024);
+            (RingBufferLayout.HeaderSize + Producer.Capacity * Convert.ToDouble(Producer.SlotSize)) / (1024 * 1024);
     }
 }

@@ -87,8 +87,8 @@ internal static class Program
         if (!options.Quiet)
         {
             Console.WriteLine(
-                $"ready: role=producer name={buffer.Name} capacity={buffer.Capacity} " +
-                $"slotSize={buffer.SlotSize} maxPayload={buffer.MaxPayloadSize}");
+                string.Create(CultureInfo.InvariantCulture, $"ready: role=producer name={buffer.Name} capacity={buffer.Capacity} ") +
+                string.Create(CultureInfo.InvariantCulture, $"slotSize={buffer.SlotSize} maxPayload={buffer.MaxPayloadSize}"));
         }
 
         using CancellationTokenSource cancellation = SessionCliSupport.CreateCancellationSource();
@@ -129,8 +129,8 @@ internal static class Program
         }
 
         Console.WriteLine(
-            $"advise: payload={advice.PayloadSize} capacity={advice.Capacity} slotSize={advice.SlotSize} " +
-            $"region={advice.RegionBytes} bytes ({advice.RegionMiB:F1} MiB)");
+            string.Create(CultureInfo.InvariantCulture, $"advise: payload={advice.PayloadSize} capacity={advice.Capacity} slotSize={advice.SlotSize} ") +
+            string.Create(CultureInfo.InvariantCulture, $"region={advice.RegionBytes} bytes ({advice.RegionMiB:F1} MiB)"));
         Console.WriteLine($"advise: {advice.Residency}");
         if (advice.AlignmentWarning is not null)
         {

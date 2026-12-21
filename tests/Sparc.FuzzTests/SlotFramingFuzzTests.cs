@@ -10,7 +10,7 @@ public class SlotFramingFuzzTests
 
     private static readonly Gen<byte[]> ValidSlots =
         Gen.Select(Gen.Byte.Array[RingBufferLayout.DefaultSlotSize], Gen.Int[0, MaxPayloadSize])
-            .Select(input =>
+            .Select(static input =>
             {
                 (byte[] slot, int length) = input;
                 BinaryPrimitives.WriteInt32LittleEndian(slot, length);
@@ -18,11 +18,11 @@ public class SlotFramingFuzzTests
             });
 
     private static readonly Gen<int> InvalidLengths =
-        Gen.Int.Select(value => value < 0 ? value : (value % (MaxPayloadSize + 1)) + MaxPayloadSize + 1);
+        Gen.Int.Select(static value => value < 0 ? value : (value % (MaxPayloadSize + 1)) + MaxPayloadSize + 1);
 
     private static readonly Gen<byte[]> InvalidSlots =
         Gen.Select(Gen.Byte.Array[RingBufferLayout.DefaultSlotSize], InvalidLengths)
-            .Select(input =>
+            .Select(static input =>
             {
                 (byte[] slot, int length) = input;
                 BinaryPrimitives.WriteInt32LittleEndian(slot, length);
@@ -33,7 +33,7 @@ public class SlotFramingFuzzTests
     public void ValidSlotHeadersDecodeWithinBounds()
     {
         ValidSlots.Sample(
-            slot =>
+            static slot =>
             {
                 int length = SlotFraming.ReadHeader(slot, out int type);
                 Assert.InRange(length, 0, slot.Length - RingBufferLayout.MessageHeaderSize);
@@ -46,7 +46,7 @@ public class SlotFramingFuzzTests
     public void InvalidSlotLengthsAreRejected()
     {
         InvalidSlots.Sample(
-            slot => Assert.Throws<RingBufferCorruptedException>(() => SlotFraming.ReadHeader(slot, out _)),
+            static slot => Assert.Throws<RingBufferCorruptedException>(() => SlotFraming.ReadHeader(slot, out _)),
             iter: 10_000);
     }
 
@@ -55,7 +55,7 @@ public class SlotFramingFuzzTests
     {
         Gen.Select(Gen.Int, Gen.Byte.Array[0, RingBufferLayout.DefaultSlotSize - RingBufferLayout.MessageHeaderSize])
             .Sample(
-                pair =>
+                static pair =>
                 {
                     (int type, byte[] payload) = pair;
                     byte[] slot = new byte[RingBufferLayout.DefaultSlotSize];

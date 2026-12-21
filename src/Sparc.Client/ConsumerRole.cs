@@ -1,3 +1,4 @@
+using System.Globalization;
 using Sparc.Client.Diagnostics;
 using Sparc.Core;
 
@@ -37,7 +38,7 @@ internal struct ConsumerRole : ISessionRunRole
         _progress = progress;
         _stall = new SessionStallClock(
             options.IdleTimeout != Timeout.InfiniteTimeSpan,
-            (long)(options.IdleTimeout.TotalSeconds * timeProvider.TimestampFrequency));
+            long.CreateTruncating(options.IdleTimeout.TotalSeconds * timeProvider.TimestampFrequency));
         _expected = 0;
         _received = 0;
         _receivedBytes = 0;
@@ -214,26 +215,26 @@ internal struct ConsumerRole : ISessionRunRole
         {
             if (length < RingBufferMessage.HeaderSize)
             {
-                return $"message {_received} is only {length} bytes.";
+                return string.Create(CultureInfo.InvariantCulture, $"message {_received} is only {length} bytes.");
             }
 
             long sequence = RingBufferMessage.ReadSequence(payload);
             if (sequence != _expected)
             {
-                return $"sequence mismatch at message {_received}: expected {_expected}, received {sequence}.";
+                return string.Create(CultureInfo.InvariantCulture, $"sequence mismatch at message {_received}: expected {_expected}, received {sequence}.");
             }
         }
 
         if (type != _options.ExpectedType)
         {
-            return $"message {_received} has type {type}, expected {_options.ExpectedType}.";
+            return string.Create(CultureInfo.InvariantCulture, $"message {_received} has type {type}, expected {_options.ExpectedType}.");
         }
 
         if (_options.IncludeSessionHeader
             && _options.VerifyPayload
             && !RingBufferMessage.IsPayloadIntact(payload, length))
         {
-            return $"message {_received} payload is corrupted.";
+            return string.Create(CultureInfo.InvariantCulture, $"message {_received} payload is corrupted.");
         }
 
         return null;

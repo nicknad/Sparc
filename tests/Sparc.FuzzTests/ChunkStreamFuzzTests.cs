@@ -16,7 +16,7 @@ public class ChunkStreamFuzzTests
 
     private static readonly Gen<byte[]> ValidChunks =
         Gen.Select(Gen.Byte.Array[ChunkFraming.HeaderSize, 160], Gen.Int[0, KnownFlagsMask])
-            .Select(input =>
+            .Select(static input =>
             {
                 (byte[] bytes, int flags) = input;
                 if (bytes.Length == ChunkFraming.HeaderSize)
@@ -32,7 +32,7 @@ public class ChunkStreamFuzzTests
     public void ValidChunkBytesDecodeWithinTheDocumentedContract()
     {
         ValidChunks.Sample(
-            bytes =>
+            static bytes =>
             {
                 int flags = ChunkFraming.ReadFlags(bytes);
 
@@ -49,7 +49,7 @@ public class ChunkStreamFuzzTests
     public void ArbitraryChunkBytesWithUnknownFlagsAreRejected()
     {
         Gen.Byte.Array[0, 160].Sample(
-            bytes =>
+            static bytes =>
             {
                 if (bytes.Length >= ChunkFraming.HeaderSize)
                 {
@@ -66,7 +66,7 @@ public class ChunkStreamFuzzTests
     public void ChunkedStreamsRoundTripThroughBothReaders()
     {
         Gen.Select(Gen.Byte.Array[0, 1500], Gen.Int[16, ChunkDataCapacity]).Sample(
-            pair =>
+            static pair =>
             {
                 (byte[] message, int chunkSize) = pair;
                 using FuzzPair stream = new();
@@ -111,7 +111,7 @@ public class ChunkStreamFuzzTests
     public void ArbitraryFirstChunkFlagsOnlySurfaceAsCorruption()
     {
         Gen.Int.Sample(
-            flags =>
+            static flags =>
             {
                 using FuzzPair stream = new();
                 PublishRawChunk(stream.Producer, type: 1, flags, payload: [1, 2, 3]);
@@ -160,7 +160,7 @@ public class ChunkStreamFuzzTests
             {
                 byte* flags = view.Pointer
                     + RingBufferLayout.HeaderSize
-                    + ((long)slot * SlotSize)
+                    + (long.CreateTruncating(slot) * SlotSize)
                     + RingBufferLayout.MessageHeaderSize;
                 BinaryPrimitives.WriteInt32LittleEndian(new Span<byte>(flags, ChunkFraming.HeaderSize), random.Next());
             }

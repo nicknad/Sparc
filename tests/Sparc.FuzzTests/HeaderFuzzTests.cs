@@ -8,7 +8,7 @@ public class HeaderFuzzTests
 {
     private static readonly Gen<byte[]> HeaderBytes = Gen.Byte.Array[RingBufferLayout.HeaderSize];
 
-    private static readonly Gen<byte[]> InvalidMagicHeaders = HeaderBytes.Select(bytes =>
+    private static readonly Gen<byte[]> InvalidMagicHeaders = HeaderBytes.Select(static bytes =>
     {
         BinaryPrimitives.WriteUInt64LittleEndian(
             bytes.AsSpan(RingBufferLayout.MagicOffset), RingBufferLayout.Magic + 1);
@@ -17,9 +17,9 @@ public class HeaderFuzzTests
 
     private static readonly Gen<byte[]> ValidHeaders =
         Gen.Select(
-            Gen.Int[0, 20].Select(exponent => 1 << exponent),
+            Gen.Int[0, 20].Select(static exponent => 1 << exponent),
             Gen.Int[RingBufferLayout.MessageHeaderSize + 1, 4096])
-        .Select(geometry =>
+        .Select(static geometry =>
         {
             (int capacity, int slotSize) = geometry;
             byte[] bytes = new byte[RingBufferLayout.HeaderSize];
@@ -29,10 +29,10 @@ public class HeaderFuzzTests
 
     private static readonly Gen<byte[]> MutatedValidHeaders =
         Gen.Select(ValidHeaders, Gen.Int[0, RingBufferLayout.HeaderSize - 1], Gen.Byte)
-            .Select(input =>
+            .Select(static input =>
             {
                 (byte[] template, int offset, byte value) = input;
-                byte[] bytes = (byte[])template.Clone();
+                byte[] bytes = [.. template];
                 bytes[offset] = value;
                 return bytes;
             });
@@ -41,7 +41,7 @@ public class HeaderFuzzTests
     public void MutatedValidHeadersEitherFailValidationOrDescribeUsableGeometry()
     {
         MutatedValidHeaders.Sample(
-            bytes =>
+            static bytes =>
             {
                 RingBufferHeader header = RingBufferHeader.Read(bytes);
                 try
@@ -67,7 +67,7 @@ public class HeaderFuzzTests
     public void ArbitraryBytesFailValidation()
     {
         InvalidMagicHeaders.Sample(
-            bytes =>
+            static bytes =>
             {
                 RingBufferHeader header = RingBufferHeader.Read(bytes);
                 Assert.Throws<RingBufferCorruptedException>(() => header.Validate("fuzz"));

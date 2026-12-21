@@ -1,3 +1,4 @@
+using System.Globalization;
 using Sparc.Client.Diagnostics;
 
 namespace Sparc.UnitTests;
@@ -115,7 +116,7 @@ public class LatencyHistogramTests
 
         double p50 = histogram.PercentileTicks(0.50);
         double error = Math.Abs(p50 - 50_050) / 50_050;
-        Assert.True(error <= 0.035, $"p50={p50} error={error:P2} exceeds 3.5%");
+        Assert.True(error <= 0.035, string.Create(CultureInfo.InvariantCulture, $"p50={p50} error={error:P2} exceeds 3.5%"));
     }
 
     [Fact]

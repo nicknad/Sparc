@@ -7,8 +7,8 @@ public class RegionNameFuzzTests
     [Fact]
     public void ArbitraryNamesEitherThrowOrHaveNoPathSemantics()
     {
-        Gen.Char.Array.Select(chars => new string(chars)).Sample(
-            name =>
+        Gen.Char.Array.Select(static chars => new string(chars)).Sample(
+            static name =>
             {
                 try
                 {

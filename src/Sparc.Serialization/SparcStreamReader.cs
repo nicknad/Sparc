@@ -1,3 +1,4 @@
+using System.Globalization;
 using Sparc.Core;
 
 namespace Sparc.Serialization;
@@ -41,7 +42,7 @@ public sealed class SparcStreamReader : IDisposable
         if (endpoint.MaxPayloadSize <= ChunkFraming.HeaderSize)
         {
             throw new InvalidOperationException(
-                $"Slot payload of {endpoint.MaxPayloadSize} bytes is too small for chunked messages; " +
+                string.Create(CultureInfo.InvariantCulture, $"Slot payload of {endpoint.MaxPayloadSize} bytes is too small for chunked messages; ") +
                 $"the payload must exceed the {ChunkFraming.HeaderSize}-byte chunk header.");
         }
 

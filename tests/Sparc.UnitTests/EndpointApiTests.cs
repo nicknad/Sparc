@@ -91,7 +91,7 @@ public class EndpointApiTests
         {
             Assert.Equal(3, read.Type);
             Assert.Equal(4, read.Length);
-            Assert.True(read.Payload.IndexOfAnyExcept((byte)0x11) < 0);
+            Assert.True(read.Payload.IndexOfAnyExcept(byte.CreateTruncating(0x11)) < 0);
         }
 
         Assert.Equal(1, consumer.HeadSequence);
@@ -211,12 +211,12 @@ public class EndpointApiTests
     public void RegionNameValidationRejectsPathLikeNames()
     {
         Assert.Equal("orders", RegionName.Validate("orders"));
-        Assert.Throws<ArgumentException>(() => RegionName.Validate(""));
-        Assert.Throws<ArgumentException>(() => RegionName.Validate("a/b"));
-        Assert.Throws<ArgumentException>(() => RegionName.Validate("a\\b"));
-        Assert.Throws<ArgumentException>(() => RegionName.Validate(".."));
-        Assert.Throws<ArgumentException>(() => RegionName.Validate("bad\nname"));
-        Assert.Throws<ArgumentException>(() => RegionName.Validate(new string('x', RegionName.MaxLength + 1)));
+        Assert.Throws<ArgumentException>(static () => RegionName.Validate(""));
+        Assert.Throws<ArgumentException>(static () => RegionName.Validate("a/b"));
+        Assert.Throws<ArgumentException>(static () => RegionName.Validate("a\\b"));
+        Assert.Throws<ArgumentException>(static () => RegionName.Validate(".."));
+        Assert.Throws<ArgumentException>(static () => RegionName.Validate("bad\nname"));
+        Assert.Throws<ArgumentException>(static () => RegionName.Validate(new string('x', RegionName.MaxLength + 1)));
     }
 
     [Fact]

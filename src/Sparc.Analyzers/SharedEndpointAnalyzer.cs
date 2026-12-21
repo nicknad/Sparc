@@ -40,7 +40,11 @@ public sealed class SharedEndpointAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeField(SymbolAnalysisContext context)
     {
-        var field = (IFieldSymbol)context.Symbol;
+        if (context.Symbol is not IFieldSymbol field)
+        {
+            return;
+        }
+
         if (!field.IsStatic)
         {
             return;

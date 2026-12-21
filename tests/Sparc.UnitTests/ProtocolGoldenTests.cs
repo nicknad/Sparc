@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 using Sparc.Core;
 
 namespace Sparc.UnitTests;
@@ -50,10 +51,10 @@ public class ProtocolGoldenTests
         Assert.Equal(56, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(RingBufferLayout.MaxPayloadSizeOffset)));
         Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(RingBufferLayout.FlagsOffset)));
         Assert.Equal(
-            (int)RingBufferEndpointState.Running,
+            Unsafe.BitCast<RingBufferEndpointState, int>(RingBufferEndpointState.Running),
             BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(RingBufferLayout.ProducerStateOffset)));
         Assert.Equal(
-            (int)RingBufferEndpointState.Stopped,
+            Unsafe.BitCast<RingBufferEndpointState, int>(RingBufferEndpointState.Stopped),
             BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(RingBufferLayout.ConsumerStateOffset)));
         Assert.Equal(
             0x0102030405060708L,

@@ -51,6 +51,6 @@ internal static class SectionHandleTransfer
             throw new UsageException($"Invalid section handle value '{value}'.");
         }
 
-        return new SafeFileHandle(new IntPtr((long)parsed), ownsHandle: true);
+        return new SafeFileHandle(new IntPtr(long.CreateTruncating(parsed)), ownsHandle: true);
     }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -64,7 +65,7 @@ internal sealed class PosixSemaphore : IDisposable
         if (handle == SemFailed)
         {
             throw new IOException(
-                $"sem_open('{name}') failed with errno {Marshal.GetLastPInvokeError()}.");
+                string.Create(CultureInfo.InvariantCulture, $"sem_open('{name}') failed with errno {Marshal.GetLastPInvokeError()}."));
         }
 
         return new PosixSemaphore(handle);
@@ -95,7 +96,7 @@ internal sealed class PosixSemaphore : IDisposable
                 continue;
             }
 
-            throw new IOException($"sem_timedwait failed with errno {error}.");
+            throw new IOException(string.Create(CultureInfo.InvariantCulture, $"sem_timedwait failed with errno {error}."));
         }
     }
 

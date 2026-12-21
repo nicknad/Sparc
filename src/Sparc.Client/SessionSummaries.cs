@@ -45,8 +45,9 @@ public static class SessionSummaries
                 default:
                     if (char.IsControl(c))
                     {
+                        int code = c;
                         sb.Append("\\u");
-                        sb.Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                        sb.Append(code.ToString("x4", CultureInfo.InvariantCulture));
                     }
                     else
                     {

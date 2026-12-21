@@ -38,8 +38,8 @@ public class RingBufferLayoutTests
     [Fact]
     public void GeometryValidationRejectsBadInput()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => RingBufferLayout.ValidateGeometry(3, 64));
-        Assert.Throws<ArgumentOutOfRangeException>(() => RingBufferLayout.ValidateGeometry(4, 8));
+        Assert.Throws<ArgumentOutOfRangeException>(static () => RingBufferLayout.ValidateGeometry(3, 64));
+        Assert.Throws<ArgumentOutOfRangeException>(static () => RingBufferLayout.ValidateGeometry(4, 8));
         RingBufferLayout.ValidateGeometry(4, 9);
     }
 
@@ -51,7 +51,7 @@ public class RingBufferLayoutTests
         Assert.Equal(128, RingBufferLayout.RoundSlotSizeToCacheLine(65));
         Assert.Equal(256, RingBufferLayout.RoundSlotSizeToCacheLine(256));
         Assert.Equal(320, RingBufferLayout.RoundSlotSizeToCacheLine(257));
-        Assert.Throws<ArgumentOutOfRangeException>(() => RingBufferLayout.RoundSlotSizeToCacheLine(0));
+        Assert.Throws<ArgumentOutOfRangeException>(static () => RingBufferLayout.RoundSlotSizeToCacheLine(0));
     }
 
     [Theory]

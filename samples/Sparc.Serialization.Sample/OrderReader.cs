@@ -18,7 +18,7 @@ internal static class OrderReader
             throw new RingBufferCorruptedException($"Order declares {count} items; the limit is {MaxItems}.");
         }
 
-        OrderItem[] items = new OrderItem[(int)count];
+        OrderItem[] items = new OrderItem[int.CreateTruncating(count)];
         for (int i = 0; i < items.Length; i++)
         {
             items[i] = new OrderItem(

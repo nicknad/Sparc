@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 
 namespace Sparc.ProcessTests;
 
@@ -59,7 +60,7 @@ internal static class SparcProcesses
             if (line is null)
             {
                 throw new InvalidOperationException(
-                    $"Process exited with code {process.ExitCode} before becoming ready.");
+                    string.Create(CultureInfo.InvariantCulture, $"Process exited with code {process.ExitCode} before becoming ready."));
             }
 
             if (line.StartsWith("ready:", StringComparison.Ordinal))

@@ -1,3 +1,4 @@
+using System.Globalization;
 using SerializerFoundation;
 using Sparc.Channels;
 
@@ -73,7 +74,7 @@ public sealed class SfCodec<T> : ISparcCodec<T>
         if (destination.Length < MaxSize)
         {
             throw new ArgumentException(
-                $"The destination must be at least the codec maximum of {MaxSize} bytes.",
+                string.Create(CultureInfo.InvariantCulture, $"The destination must be at least the codec maximum of {MaxSize} bytes."),
                 nameof(destination));
         }
 
@@ -81,7 +82,7 @@ public sealed class SfCodec<T> : ISparcCodec<T>
         {
             CompatibleSpanWriteBuffer buffer = new(pointer, MaxSize);
             _serialize(ref buffer, item);
-            return (int)buffer.BytesWritten;
+            return int.CreateTruncating(buffer.BytesWritten);
         }
     }
 

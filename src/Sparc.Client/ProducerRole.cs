@@ -31,7 +31,7 @@ internal struct ProducerRole : ISessionRunRole
         _progress = progress;
         _stall = new SessionStallClock(
             options.FullTimeout != Timeout.InfiniteTimeSpan,
-            (long)(options.FullTimeout.TotalSeconds * timeProvider.TimestampFrequency));
+            long.CreateTruncating(options.FullTimeout.TotalSeconds * timeProvider.TimestampFrequency));
         _produced = 0;
         _firstPublishTimestamp = -1;
         _observedPeer = default;

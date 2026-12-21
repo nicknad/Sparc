@@ -43,7 +43,11 @@ public sealed class NotificationModeAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeObjectCreation(OperationAnalysisContext context)
     {
-        IObjectCreationOperation creation = (IObjectCreationOperation)context.Operation;
+        if (context.Operation is not IObjectCreationOperation creation)
+        {
+            return;
+        }
+
         string? typeName = creation.Type?.ToDisplayString();
         if (!string.Equals(typeName, ProducerOptionsType, StringComparison.Ordinal)
             && !string.Equals(typeName, ConsumerOptionsType, StringComparison.Ordinal))

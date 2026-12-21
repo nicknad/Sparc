@@ -40,7 +40,7 @@ public static class SparcServiceCollectionExtensions
         services.TryAddSingleton(options);
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IIpcMemoryRegionFactory>(
-            provider => CreatePlatformFactory(provider.GetRequiredService<SparcIpcOptions>()));
+            static provider => CreatePlatformFactory(provider.GetRequiredService<SparcIpcOptions>()));
         return services;
     }
 
@@ -172,11 +172,11 @@ public static class SparcServiceCollectionExtensions
     private static void AddHostedSparcService<TService>(IServiceCollection services)
         where TService : class, IHostedService
     {
-        bool hosted = services.Any(descriptor => descriptor.ServiceType == typeof(TService));
+        bool hosted = services.Any(static descriptor => descriptor.ServiceType == typeof(TService));
         services.TryAddSingleton<TService>();
         if (!hosted)
         {
-            services.AddSingleton<IHostedService>(provider => provider.GetRequiredService<TService>());
+            services.AddSingleton<IHostedService>(static provider => provider.GetRequiredService<TService>());
         }
     }
 
@@ -201,7 +201,7 @@ public static class SparcServiceCollectionExtensions
         options.Validate();
 
         services.TryAddSingleton(options);
-        services.TryAddSingleton(provider =>
+        services.TryAddSingleton(static provider =>
             new SparcChannelStatus(provider.GetRequiredService<SparcChannelOptions>().Name));
         return services;
     }

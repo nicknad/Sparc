@@ -34,7 +34,7 @@ internal sealed class DemoRequestGenerator(
         {
             try
             {
-                using HttpRequestMessage request = new(HttpMethod.Get, $"/proxy/request/{i}");
+                using HttpRequestMessage request = new(HttpMethod.Get, string.Create(CultureInfo.InvariantCulture, $"/proxy/request/{i}"));
                 request.Headers.TryAddWithoutValidation(
                     YarpCaptureProtocol.DefaultMedianHeader, i.ToString(CultureInfo.InvariantCulture));
 

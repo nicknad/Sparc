@@ -69,22 +69,22 @@ public class HostingTests
     public void AddSparcChannelRequiresARegisteredTransport()
     {
         ServiceCollection services = new();
-        Assert.Throws<InvalidOperationException>(() => services.AddSparcChannel(options => options.Name = NewName()));
+        Assert.Throws<InvalidOperationException>(() => services.AddSparcChannel(static options => options.Name = NewName()));
     }
 
     [Fact]
     public async Task SessionServicesCompleteATransfer()
     {
         string name = NewName();
-        ServiceCollection services = CreateServices(name, registered =>
+        ServiceCollection services = CreateServices(name, static registered =>
         {
-            registered.AddSparcProducerSession(options =>
+            registered.AddSparcProducerSession(static options =>
             {
                 options.Count = 100;
                 options.PayloadSize = 32;
                 options.FullTimeout = TimeSpan.FromSeconds(10);
             });
-            registered.AddSparcConsumerSession(options =>
+            registered.AddSparcConsumerSession(static options =>
             {
                 options.Count = 100;
                 options.IdleTimeout = TimeSpan.FromSeconds(10);
@@ -118,7 +118,7 @@ public class HostingTests
     public async Task CustomWorkersPublishAndConsume()
     {
         string name = NewName();
-        ServiceCollection services = CreateServices(name, registered =>
+        ServiceCollection services = CreateServices(name, static registered =>
         {
             registered.AddSingleton<WorkerSignals>();
             registered.AddSparcProducerWorker<TestProducerWorker>();
@@ -146,12 +146,12 @@ public class HostingTests
     public async Task HealthCheckTracksTheChannel()
     {
         string name = NewName();
-        ServiceCollection services = CreateServices(name, registered =>
+        ServiceCollection services = CreateServices(name, static registered =>
         {
             registered.AddSingleton<WorkerSignals>();
             registered.AddSparcProducerWorker<BlockingProducerWorker>();
             registered.AddSparcConsumerWorker<BlockingConsumerWorker>();
-            registered.AddSparcHealthChecks(options =>
+            registered.AddSparcHealthChecks(static options =>
             {
                 options.RequireProducer = true;
                 options.RequireConsumer = true;
@@ -237,7 +237,7 @@ public class HostingTests
     {
         ServiceCollection services = CreateServices(
             NewName(),
-            registered =>
+            static registered =>
             {
                 registered.AddSparcProducerSession();
                 registered.AddSparcProducerSession();
@@ -254,14 +254,14 @@ public class HostingTests
     [Fact]
     public void HostedConsumerDefaultsToInfiniteIdleTimeout()
     {
-        ServiceCollection services = CreateServices(NewName(), registered => registered.AddSparcConsumerSession());
+        ServiceCollection services = CreateServices(NewName(), static registered => registered.AddSparcConsumerSession());
         using ServiceProvider provider = services.BuildServiceProvider();
         ConsumerSessionOptions options = provider.GetRequiredService<ConsumerSessionOptions>();
         Assert.Equal(Timeout.InfiniteTimeSpan, options.IdleTimeout);
 
         ServiceCollection configured = CreateServices(
             NewName(),
-            registered => registered.AddSparcConsumerSession(session => session.IdleTimeout = TimeSpan.FromSeconds(1)));
+            static registered => registered.AddSparcConsumerSession(static session => session.IdleTimeout = TimeSpan.FromSeconds(1)));
         using ServiceProvider configuredProvider = configured.BuildServiceProvider();
         Assert.Equal(
             TimeSpan.FromSeconds(1),
@@ -307,7 +307,7 @@ public class HostingTests
         {
             for (int i = 0; i < 3; i++)
             {
-                while (!producer.TryPublish(new byte[] { (byte)i }))
+                while (!producer.TryPublish(new byte[] { byte.CreateTruncating(i) }))
                 {
                     await Task.Delay(1, cancellationToken).ConfigureAwait(false);
                 }
