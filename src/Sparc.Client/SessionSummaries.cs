@@ -99,6 +99,8 @@ public static class SessionSummaries
         string consumerState)
     {
         ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(producerState);
+        ArgumentNullException.ThrowIfNull(consumerState);
 
         double seconds = result.Elapsed.TotalSeconds;
         double messagesPerSecond = seconds > 0 ? result.Received / seconds : 0;
@@ -270,7 +272,7 @@ public static class SessionSummaries
     {
         foreach (string line in text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
         {
-            if (line.TrimStart().StartsWith("{", StringComparison.Ordinal))
+            if (line.TrimStart().StartsWith('{'))
             {
                 json = line.Trim();
                 return true;

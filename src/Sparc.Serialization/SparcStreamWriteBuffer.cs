@@ -69,9 +69,9 @@ public unsafe struct SparcStreamWriteBuffer : IWriteBuffer
     }
 
     /// <summary>Data bytes committed across all chunks of the message so far.</summary>
-    public long BytesWritten => _bytesWritten;
+    public readonly long BytesWritten => _bytesWritten;
 
-    private int ChunkDataCapacity => _endpoint.MaxPayloadSize - ChunkFraming.HeaderSize;
+    private readonly int ChunkDataCapacity => _endpoint.MaxPayloadSize - ChunkFraming.HeaderSize;
 
     /// <summary>
     /// Returns a writable window inside the current chunk. When the current

@@ -43,7 +43,7 @@ internal struct ProducerRole : ISessionRunRole
 
     public readonly long LastTimestamp => -1;
 
-    public bool TryConnect(CancellationToken cancellationToken)
+    public readonly bool TryConnect(CancellationToken cancellationToken)
     {
         try
         {

@@ -9,10 +9,10 @@ namespace Sparc.Serialization.Sample;
 /// Pass <see cref="SparcStreamWriteBuffer"/> to stream the message through
 /// chunk slots.
 /// </summary>
-internal sealed class OrderWriter<TWriter>
+internal static class OrderWriter<TWriter>
     where TWriter : struct, IWriteBuffer, allows ref struct
 {
-    public void Serialize(ref TWriter writer, Order order)
+    public static void Serialize(ref TWriter writer, Order order)
     {
         BufferExtensions.WriteInt32(ref writer, order.Id);
         BufferExtensions.WriteString(ref writer, order.Customer);

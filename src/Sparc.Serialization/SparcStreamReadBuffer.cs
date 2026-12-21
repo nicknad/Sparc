@@ -82,10 +82,10 @@ public ref struct SparcStreamReadBuffer
     public int Type { get; }
 
     /// <summary>Total bytes consumed through <see cref="Advance"/>.</summary>
-    public long BytesConsumed => _bytesConsumed;
+    public readonly long BytesConsumed => _bytesConsumed;
 
     /// <summary>True when every byte of the message has been consumed.</summary>
-    public bool IsMessageComplete => !_disposed && _endReached && _scratchStart == _scratchEnd;
+    public readonly bool IsMessageComplete => !_disposed && _endReached && _scratchStart == _scratchEnd;
 
     internal static SparcStreamReadBuffer Begin(
         IConsumerEndpoint endpoint, Span<byte> scratch, TimeSpan timeout, CancellationToken cancellationToken)
@@ -501,6 +501,6 @@ public ref struct SparcStreamReadBuffer
         }
     }
 
-    private void ThrowIfDisposed() =>
+    private readonly void ThrowIfDisposed() =>
         ObjectDisposedException.ThrowIf(_disposed, nameof(SparcStreamReadBuffer));
 }

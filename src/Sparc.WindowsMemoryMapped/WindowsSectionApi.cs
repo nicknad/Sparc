@@ -176,6 +176,7 @@ internal static class WindowsSectionApi
         public uint Type;
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr CreateFileMappingW(
         IntPtr hFile,
@@ -185,17 +186,21 @@ internal static class WindowsSectionApi
         uint maximumSizeLow,
         string? name);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern IntPtr MapViewOfFile(
         IntPtr mapping, uint desiredAccess, uint offsetHigh, uint offsetLow, nuint numberOfBytesToMap);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool UnmapViewOfFile(IntPtr baseAddress);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern nuint VirtualQuery(
         IntPtr address, out MemoryBasicInformation information, nuint length);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool CloseHandle(IntPtr handle);
 }

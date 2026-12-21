@@ -118,7 +118,7 @@ public sealed class InMemoryMemoryRegionFactory : IIpcMemoryRegionFactory
         }
     }
 
-    private byte[] Allocate(long size, out GCHandle pin)
+    private static byte[] Allocate(long size, out GCHandle pin)
     {
         byte[] buffer = new byte[size];
         pin = GCHandle.Alloc(buffer, GCHandleType.Pinned);

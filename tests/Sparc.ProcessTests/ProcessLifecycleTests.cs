@@ -437,9 +437,11 @@ public class ProcessLifecycleTests(ITestOutputHelper output)
         }
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern IntPtr OpenProcess(uint desiredAccess, bool bInheritHandle, int processId);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool DuplicateHandle(
         IntPtr sourceProcess,
@@ -450,9 +452,11 @@ public class ProcessLifecycleTests(ITestOutputHelper output)
         bool bInheritHandle,
         uint options);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool CloseHandle(IntPtr handle);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32.dll")]
     private static extern IntPtr GetCurrentProcess();
 }

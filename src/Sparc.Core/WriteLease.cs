@@ -19,7 +19,7 @@ public ref struct WriteLease
     }
 
     /// <summary>Writable view of exactly the reserved length inside the slot.</summary>
-    public Span<byte> Payload => _payload;
+    public readonly Span<byte> Payload => _payload;
 
     /// <summary>Discards the reservation; the slot is not published.</summary>
     public void Abandon() => _abandoned = true;

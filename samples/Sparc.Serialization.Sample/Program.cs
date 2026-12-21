@@ -11,8 +11,7 @@ InMemoryMemoryRegionFactory factory = new();
 using SparcStreamWriter writer = SparcStreamWriter.Open(factory, "orders", Capacity, SlotSize);
 using SparcStreamReader reader = SparcStreamReader.Open(factory, "orders", Capacity, SlotSize);
 
-OrderWriter<SparcStreamWriteBuffer> orderWriter = new();
-SfStreamCodec<Order> codec = new(messageType: 1, orderWriter.Serialize, OrderReader.Deserialize);
+SfStreamCodec<Order> codec = new(messageType: 1, OrderWriter<SparcStreamWriteBuffer>.Serialize, OrderReader.Deserialize);
 byte[] scratch = new byte[64];
 
 // 1. A small order fits in one chunk.

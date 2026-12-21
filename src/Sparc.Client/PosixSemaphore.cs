@@ -136,16 +136,20 @@ internal sealed class PosixSemaphore : IDisposable
         }
     }
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
     [DllImport("libc", SetLastError = true)]
     private static extern IntPtr sem_open(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string name, int oflag, uint mode, uint value);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
     [DllImport("libc", SetLastError = true)]
     private static extern int sem_timedwait(IntPtr semaphore, ref Timespec timeout);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
     [DllImport("libc", SetLastError = true)]
     private static extern int sem_post(IntPtr semaphore);
 
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
     [DllImport("libc", SetLastError = true)]
     private static extern int sem_close(IntPtr semaphore);
 }

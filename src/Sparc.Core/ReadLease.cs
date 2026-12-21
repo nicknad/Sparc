@@ -19,7 +19,7 @@ public ref struct ReadLease
     }
 
     /// <summary>Read-only view of the payload, valid until the lease is disposed.</summary>
-    public ReadOnlySpan<byte> Payload => _payload;
+    public readonly ReadOnlySpan<byte> Payload => _payload;
 
     /// <summary>Payload length in bytes.</summary>
     public int Length { get; }

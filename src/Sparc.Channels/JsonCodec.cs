@@ -116,10 +116,7 @@ public sealed class JsonCodec<T> : ISparcCodec<T>
 
         private void Ensure(int sizeHint)
         {
-            if (sizeHint < 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(sizeHint));
-            }
+            ArgumentOutOfRangeException.ThrowIfNegative(sizeHint);
 
             int required = _written + Math.Max(sizeHint, 1);
             if (required <= _buffer.Length)

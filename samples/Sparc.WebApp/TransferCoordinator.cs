@@ -78,7 +78,7 @@ public sealed class TransferCoordinator
         }
     }
 
-    private ProducerStatus ToStatus(ProducerRunResult result) => new(
+    private static ProducerStatus ToStatus(ProducerRunResult result) => new(
         result.Produced,
         result.Unsent,
         result.Reason.ToString(),

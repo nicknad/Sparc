@@ -60,7 +60,7 @@ public sealed class SharedEndpointAnalyzer : DiagnosticAnalyzer
             foreach (SyntaxReference reference in field.DeclaringSyntaxReferences)
             {
                 context.ReportDiagnostic(Diagnostic.Create(
-                    Rule, reference.GetSyntax().GetLocation(), typeName));
+                    Rule, reference.GetSyntax(context.CancellationToken).GetLocation(), typeName));
             }
         }
     }
