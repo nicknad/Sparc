@@ -4,10 +4,59 @@ root = true
 dotnet_diagnostic.MA0048.severity = none
 dotnet_diagnostic.MA0211.severity = none
 dotnet_diagnostic.MA0219.severity = none
+# Deprecated duplicates and rules that conflict with deliberate API/style choices.
+dotnet_diagnostic.MA0018.severity = none
+dotnet_diagnostic.MA0032.severity = none
+dotnet_diagnostic.MA0038.severity = none
+dotnet_diagnostic.MA0045.severity = none
+dotnet_diagnostic.MA0127.severity = none
+dotnet_diagnostic.MA0177.severity = none
+dotnet_diagnostic.MA0214.severity = none
+dotnet_diagnostic.MA0215.severity = none
 dotnet_diagnostic.MA0051.severity = warning
 MA0051.maximum_lines_per_method = 150
 MA0051.maximum_statements_per_method = 100
 MA0015.consider_member_access_as_parameter = true
 
+[tests/**/*.cs]
+dotnet_diagnostic.CA1034.severity = none
+dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1812.severity = none
+dotnet_diagnostic.CA1849.severity = none
+dotnet_diagnostic.CA1855.severity = none
+dotnet_diagnostic.CA2007.severity = none
+dotnet_diagnostic.CA5394.severity = none
+dotnet_diagnostic.MA0042.severity = none
+dotnet_diagnostic.MA0136.severity = none
+dotnet_diagnostic.MA0166.severity = none
+dotnet_diagnostic.MA0167.severity = none
+dotnet_diagnostic.MA0174.severity = none
+dotnet_diagnostic.MA0191.severity = none
+dotnet_diagnostic.MA0192.severity = none
+
 [benchmarks/**/*.cs]
 dotnet_diagnostic.MA0158.severity = none
+dotnet_diagnostic.CA1051.severity = none
+dotnet_diagnostic.CA1063.severity = none
+dotnet_diagnostic.CA1508.severity = none
+dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.MA0159.severity = none
+dotnet_diagnostic.MA0174.severity = none
+dotnet_diagnostic.MA0191.severity = none
+dotnet_diagnostic.MA0224.severity = none
+dotnet_diagnostic.MA0225.severity = none
+
+[samples/**/*.cs]
+dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.CA1812.severity = none
+dotnet_diagnostic.CA1849.severity = none
+dotnet_diagnostic.MA0042.severity = none
+dotnet_diagnostic.MA0136.severity = none
+dotnet_diagnostic.MA0174.severity = none
+dotnet_diagnostic.MA0193.severity = none
+dotnet_diagnostic.MA0224.severity = none
+dotnet_diagnostic.MA0225.severity = none
+
+[tools/**/*.cs]
+dotnet_diagnostic.MA0136.severity = none
